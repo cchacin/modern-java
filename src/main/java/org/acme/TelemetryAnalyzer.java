@@ -85,10 +85,6 @@ public final class TelemetryAnalyzer {
         listeners.add(listener);
     }
 
-    public void removeListener(Consumer<Result<SensorReading, Alert>> listener) {
-        listeners.remove(listener);
-    }
-
     public List<SensorReading> getRecentReadings() {
         return List.copyOf(recentReadings);
     }
@@ -108,11 +104,5 @@ public final class TelemetryAnalyzer {
                     .reduce((first, second) -> second)
                     .orElse(0.0);
         }
-    }
-
-    public void clear() {
-        sensorHistory.clear();
-        recentReadings.clear();
-        activeAlerts.clear();
     }
 }

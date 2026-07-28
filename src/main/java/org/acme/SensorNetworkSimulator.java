@@ -34,17 +34,6 @@ public final class SensorNetworkSimulator {
                                 "living-room-aqi", SensorType.AIR_QUALITY, 2000, 18.0, 3.0, 0.02));
     }
 
-    public SensorNetworkSimulator(TelemetryAnalyzer analyzer, List<SensorDevice> devices) {
-        if (analyzer == null) {
-            throw new IllegalArgumentException("Analyzer cannot be null");
-        }
-        if (devices == null || devices.isEmpty()) {
-            throw new IllegalArgumentException("Devices cannot be null or empty");
-        }
-        this.analyzer = analyzer;
-        this.devices = List.copyOf(devices);
-    }
-
     /**
      * Starts the sensor simulation network. Uses StructuredTaskScope to coordinate concurrent
      * sensor runner threads (virtual threads).
@@ -139,9 +128,5 @@ public final class SensorNetworkSimulator {
 
     public boolean isRunning() {
         return running;
-    }
-
-    public List<SensorDevice> getDevices() {
-        return devices;
     }
 }

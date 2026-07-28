@@ -1,10 +1,7 @@
 package org.acme.test;
 
 import java.time.Duration;
-import java.util.List;
-import org.acme.SensorDevice;
 import org.acme.SensorNetworkSimulator;
-import org.acme.SensorType;
 import org.acme.TelemetryAnalyzer;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
@@ -20,15 +17,7 @@ class SensorNetworkSimulatorTest implements WithAssertions {
         void shouldGenerateReadingsConcurrentlyAndStopSuccessfully() {
             TelemetryAnalyzer analyzer = new TelemetryAnalyzer();
 
-            // Define two fast sensors to keep tests quick
-            List<SensorDevice> devices =
-                    List.of(
-                            new SensorDevice(
-                                    "fast-temp", SensorType.TEMPERATURE, 50, 20.0, 0.5, 0.0),
-                            new SensorDevice(
-                                    "fast-humidity", SensorType.HUMIDITY, 50, 50.0, 1.0, 0.0));
-
-            SensorNetworkSimulator simulator = new SensorNetworkSimulator(analyzer, devices);
+            SensorNetworkSimulator simulator = new SensorNetworkSimulator(analyzer);
 
             assertThat(simulator.isRunning()).isFalse();
 

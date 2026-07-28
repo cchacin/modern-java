@@ -80,10 +80,6 @@ public final class SensorDevice {
         return id;
     }
 
-    public SensorType getType() {
-        return type;
-    }
-
     public long getIntervalMillis() {
         return intervalMillis;
     }
