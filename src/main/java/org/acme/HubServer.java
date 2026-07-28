@@ -27,6 +27,26 @@ public final class HubServer {
     private static final DateTimeFormatter TIME_FORMATTER =
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
+    // --- HTML Templates loaded from Classpath ---
+    private static final String STATUS_BADGE_TEMPLATE = loadTemplate("status_badge.html");
+    private static final String CONTROLS_PANEL_TEMPLATE = loadTemplate("controls_panel.html");
+    private static final String READING_ROW_TEMPLATE = loadTemplate("reading_row.html");
+    private static final String ALERT_CARD_TEMPLATE = loadTemplate("alert_card.html");
+    private static final String READING_EVENT_TEMPLATE = loadTemplate("reading_event.html");
+    private static final String ALERT_EVENT_TEMPLATE = loadTemplate("alert_event.html");
+
+    private static String loadTemplate(String filename) {
+        try (InputStream is = HubServer.class.getResourceAsStream("/web/" + filename)) {
+            if (is == null) {
+                throw new RuntimeException(
+                        "Required HTML template file not found in resources: " + filename);
+            }
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException("Error loading HTML template resource: " + filename, e);
+        }
+    }
+
     public HubServer(int port, TelemetryAnalyzer analyzer, SensorNetworkSimulator simulator) {
         this.port = port;
         this.analyzer = analyzer;
@@ -117,13 +137,9 @@ public final class HubServer {
                         ? "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse"
                         : "w-2 h-2 rounded-full bg-gray-400";
         String text = active ? "Connected & Active" : "Connected & Idle";
-        return """
-        <div id="status-badge" class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-full bg-white/5 border border-white/10" hx-swap-oob="outerHTML">
-            <div class="%s"></div>
-            <span id="status-text">%s</span>
-        </div>
-        """
-                .formatted(indicatorClass, text)
+        return STATUS_BADGE_TEMPLATE
+                .replace("${indicator_class}", indicatorClass)
+                .replace("${status_text}", text)
                 .trim();
     }
 
@@ -136,16 +152,9 @@ public final class HubServer {
                 active
                         ? "<button id=\"btn-stop\" class=\"bg-red-500/10 text-red-500 border border-red-500/20 font-semibold text-sm px-6 py-3 rounded-lg hover:bg-red-500/20 transition-all duration-200\" hx-post=\"/api/simulator/stop\" hx-target=\"#controls-panel\" hx-swap=\"outerHTML\">Stop Simulator</button>"
                         : "<button id=\"btn-stop\" class=\"bg-red-500/10 text-red-500/50 border border-red-500/5 font-semibold text-sm px-6 py-3 rounded-lg cursor-not-allowed\" disabled>Stop Simulator</button>";
-        return """
-        <div id="controls-panel" class="flex items-center gap-4 bg-gray-900/40 border border-white/10 p-5 rounded-2xl backdrop-blur-md w-full">
-            <span class="font-medium text-sm text-gray-400 mr-auto">
-                Sensor Simulator Network Control:
-            </span>
-            %s
-            %s
-        </div>
-        """
-                .formatted(startBtn, stopBtn)
+        return CONTROLS_PANEL_TEMPLATE
+                .replace("${start_button}", startBtn)
+                .replace("${stop_button}", stopBtn)
                 .trim();
     }
 
@@ -163,79 +172,53 @@ public final class HubServer {
                             "bg-emerald-500/10 text-emerald-500 px-2 py-1 rounded text-xs font-semibold";
                 };
         String timeStr = TIME_FORMATTER.format(r.timestamp());
-        return """
-        <tr class="%s">
-            <td class="py-3.5 px-4 border-b border-white/5">%s</td>
-            <td class="py-3.5 px-4 border-b border-white/5 font-semibold">%s</td>
-            <td class="py-3.5 px-4 border-b border-white/5"><span class="%s">%s</span></td>
-            <td class="py-3.5 px-4 border-b border-white/5 font-bold">%.1f %s</td>
-        </tr>
-        """
-                .formatted(
-                        anomalousClass,
-                        timeStr,
-                        r.sensorId(),
-                        typeBadgeClass,
-                        r.type().name(),
-                        r.value(),
-                        r.type().getUnit())
+        return READING_ROW_TEMPLATE
+                .replace("${anomalous_class}", anomalousClass)
+                .replace("${time}", timeStr)
+                .replace("${sensor_id}", r.sensorId())
+                .replace("${type_badge_class}", typeBadgeClass)
+                .replace("${type_name}", r.type().name())
+                .replace("${value}", "%.1f".formatted(r.value()))
+                .replace("${unit}", r.type().getUnit())
                 .trim();
     }
 
     private static String renderAlertCard(Alert a) {
         String timeStr = TIME_FORMATTER.format(a.timestamp());
-        return """
-        <div class="bg-red-500/5 border border-red-500/20 rounded-xl p-4 text-sm flex flex-col gap-2 animate-[slideIn_0.3s_ease-out]">
-            <div class="flex justify-between text-red-500 font-semibold text-xs uppercase tracking-wider">
-                <span>%s</span>
-                <span>Anomaly</span>
-            </div>
-            <div class="text-red-300 leading-relaxed">%s</div>
-            <div class="text-xs text-gray-400 text-right">%s</div>
-        </div>
-        """
-                .formatted(a.sensorId(), a.message(), timeStr)
+        return ALERT_CARD_TEMPLATE
+                .replace("${sensor_id}", a.sensorId())
+                .replace("${message}", a.message())
+                .replace("${time}", timeStr)
                 .trim();
     }
 
     // --- Dynamic HTMX Event Generators ---
 
     private String renderReadingEvent(SensorReading r) {
-        // 1. Table row to append to live log
-        String tableRowHtml = renderReadingRow(r, false);
-
-        // 2. Out-of-band updates for the card value and moving average
-        String valOob =
-                """
-        <div id="val-%s" hx-swap-oob="innerHTML">%.1f</div>
-        """
-                        .formatted(r.sensorId(), r.value())
-                        .trim();
-
+        String rowHtml = renderReadingRow(r, false);
         double movingAvg = analyzer.getMovingAverage(r.sensorId());
         String avgVal =
                 Double.isNaN(movingAvg) || movingAvg == 0.0 ? "--" : "%.1f".formatted(movingAvg);
-        String avgOob =
-                """
-        <span id="avg-%s" hx-swap-oob="innerHTML">%s</span>
-        """
-                        .formatted(r.sensorId(), avgVal)
-                        .trim();
 
-        return tableRowHtml + valOob + avgOob;
+        return READING_EVENT_TEMPLATE
+                .replace("${reading_row}", rowHtml)
+                .replace("${sensor_id}", r.sensorId())
+                .replace("${value}", "%.1f".formatted(r.value()))
+                .replace("${moving_avg}", avgVal)
+                .trim();
     }
 
     private static String renderAlertEvent(Alert a) {
-        // 1. Alert Card to prepend to sidebar
         String cardHtml = renderAlertCard(a);
-
-        // 2. Table row representing the alert in the live log (colored red)
         SensorReading placeholderReading =
                 new SensorReading(
                         a.sensorId(), a.type(), extractValueFromAlert(a.message()), a.timestamp());
         String rowHtml = renderReadingRow(placeholderReading, true);
 
-        return cardHtml + rowHtml;
+        return ALERT_EVENT_TEMPLATE
+                .replace("${alert_card}", cardHtml)
+                .replace("${reading_row}", rowHtml)
+                .trim();
     }
 
     private static double extractValueFromAlert(String message) {
@@ -326,6 +309,7 @@ public final class HubServer {
                                 case String p when p.endsWith(".css") -> "text/css; charset=utf-8";
                                 case String p when p.endsWith(".js") ->
                                         "text/javascript; charset=utf-8";
+                                case String p when p.endsWith(".png") -> "image/png";
                                 default -> "application/octet-stream";
                             };
                     exchange.getResponseHeaders().set("Content-Type", contentType);
