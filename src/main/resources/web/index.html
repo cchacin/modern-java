@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Smart Hub Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header>
+        <div class="logo-container">
+            <div class="logo-icon"></div>
+            <h1>IoT Smart Hub</h1>
+        </div>
+        <div class="status-badge">
+            <div id="status-indicator" class="indicator"></div>
+            <span id="status-text">Disconnected</span>
+        </div>
+    </header>
+
+    <main>
+        <div class="dashboard-section">
+            <!-- Simulator controls -->
+            <div class="controls-panel">
+                <span style="font-weight: 500; font-size: 0.875rem; color: var(--text-secondary); margin-right: auto;">
+                    Sensor Simulator Network Control:
+                </span>
+                <button id="btn-start" class="btn-primary" onclick="startSimulator()">Start Simulator</button>
+                <button id="btn-stop" class="btn-secondary" onclick="stopSimulator()" disabled>Stop Simulator</button>
+            </div>
+
+            <!-- Sensor Value Grid -->
+            <div class="grid-cards">
+                <div class="card temp">
+                    <div class="card-header">
+                        <span>Living Room Temp</span>
+                        <span>°C</span>
+                    </div>
+                    <div class="card-value" id="val-living-room-temp">--</div>
+                    <div class="card-stats">
+                        <span>Moving Avg:</span>
+                        <span class="trend-val" id="avg-living-room-temp">--</span>
+                    </div>
+                </div>
+                <div class="card temp">
+                    <div class="card-header">
+                        <span>Kitchen Temp</span>
+                        <span>°C</span>
+                    </div>
+                    <div class="card-value" id="val-kitchen-temp">--</div>
+                    <div class="card-stats">
+                        <span>Moving Avg:</span>
+                        <span class="trend-val" id="avg-kitchen-temp">--</span>
+                    </div>
+                </div>
+                <div class="card humidity">
+                    <div class="card-header">
+                        <span>Bathroom Humidity</span>
+                        <span>%</span>
+                    </div>
+                    <div class="card-value" id="val-bathroom-humidity">--</div>
+                    <div class="card-stats">
+                        <span>Moving Avg:</span>
+                        <span class="trend-val" id="avg-bathroom-humidity">--</span>
+                    </div>
+                </div>
+                <div class="card power">
+                    <div class="card-header">
+                        <span>Power Meter</span>
+                        <span>W</span>
+                    </div>
+                    <div class="card-value" id="val-main-power-meter">--</div>
+                    <div class="card-stats">
+                        <span>Moving Avg:</span>
+                        <span class="trend-val" id="avg-main-power-meter">--</span>
+                    </div>
+                </div>
+                <div class="card aqi">
+                    <div class="card-header">
+                        <span>Living Room AQI</span>
+                        <span>AQI</span>
+                    </div>
+                    <div class="card-value" id="val-living-room-aqi">--</div>
+                    <div class="card-stats">
+                        <span>Moving Avg:</span>
+                        <span class="trend-val" id="avg-living-room-aqi">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Logs Table -->
+            <div class="log-section">
+                <span class="log-title">Live Ingestion Telemetry</span>
+                <div class="log-table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Sensor ID</th>
+                                <th>Type</th>
+                                <th>Reading</th>
+                            </tr>
+                        </thead>
+                        <tbody id="log-body">
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--text-secondary);">Waiting for data stream...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Active Alerts Sidebar -->
+        <div class="sidebar-section">
+            <div class="sidebar-header">
+                <span class="sidebar-title">Security & Anomalies</span>
+                <span id="alert-counter" class="alert-badge-count" style="display: none;">0</span>
+            </div>
+            <div id="alerts-list" class="alerts-list">
+                <div class="no-alerts" id="no-alerts-placeholder">All systems nominal. No anomalies detected.</div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
