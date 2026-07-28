@@ -5,108 +5,124 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IoT Smart Hub Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/style.css">
-    <script src="/app.js" defer></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/htmx.org@2.0.0"></script>
+    <script src="https://unpkg.com/htmx-ext-sse@2.0.0"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        slatebg: '#0b0f19',
+                        cardbg: 'rgba(17, 24, 39, 0.7)',
+                    },
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
 </head>
-<body>
-    <header>
-        <div class="logo-container">
-            <div class="logo-icon"></div>
-            <h1>IoT Smart Hub</h1>
+<body class="bg-slatebg text-gray-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500/30">
+    <header class="flex justify-between items-center px-8 py-6 border-b border-white/5 backdrop-blur-xl bg-slate-950/80 sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg shadow-[0_0_15px_rgba(99,102,241,0.35)]"></div>
+            <h1 class="text-xl font-bold tracking-tight">IoT Smart Hub</h1>
         </div>
-        <div class="status-badge">
-            <div id="status-indicator" class="indicator"></div>
-            <span id="status-text">Disconnected</span>
-        </div>
+        ${status_badge}
     </header>
 
-    <main>
-        <div class="dashboard-section">
+    <main class="max-w-[1400px] w-full mx-auto p-8 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 flex-grow"
+          hx-ext="sse" sse-connect="/api/stream">
+        
+        <div class="flex flex-col gap-8">
             <!-- Simulator controls -->
-            <div class="controls-panel">
-                <span style="font-weight: 500; font-size: 0.875rem; color: var(--text-secondary); margin-right: auto;">
-                    Sensor Simulator Network Control:
-                </span>
-                <button id="btn-start" class="btn-primary" onclick="startSimulator()">Start Simulator</button>
-                <button id="btn-stop" class="btn-secondary" onclick="stopSimulator()" disabled>Stop Simulator</button>
-            </div>
+            ${controls_panel}
 
             <!-- Sensor Value Grid -->
-            <div class="grid-cards">
-                <div class="card temp">
-                    <div class="card-header">
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- Living Room Temp Card -->
+                <div class="relative overflow-hidden bg-gray-900/40 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col gap-4 border-l-4 border-l-orange-500 hover:translate-y-[-2px] transition-transform duration-200">
+                    <div class="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Living Room Temp</span>
                         <span>°C</span>
                     </div>
-                    <div class="card-value" id="val-living-room-temp">--</div>
-                    <div class="card-stats">
+                    <div class="text-4xl font-extrabold tracking-tight" id="val-living-room-temp">${val_living_room_temp}</div>
+                    <div class="text-xs text-gray-400 flex items-center gap-2">
                         <span>Moving Avg:</span>
-                        <span class="trend-val" id="avg-living-room-temp">--</span>
+                        <span class="font-semibold text-gray-200" id="avg-living-room-temp">${avg_living_room_temp}</span>
                     </div>
                 </div>
-                <div class="card temp">
-                    <div class="card-header">
+
+                <!-- Kitchen Temp Card -->
+                <div class="relative overflow-hidden bg-gray-900/40 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col gap-4 border-l-4 border-l-orange-500 hover:translate-y-[-2px] transition-transform duration-200">
+                    <div class="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Kitchen Temp</span>
                         <span>°C</span>
                     </div>
-                    <div class="card-value" id="val-kitchen-temp">--</div>
-                    <div class="card-stats">
+                    <div class="text-4xl font-extrabold tracking-tight" id="val-kitchen-temp">${val_kitchen_temp}</div>
+                    <div class="text-xs text-gray-400 flex items-center gap-2">
                         <span>Moving Avg:</span>
-                        <span class="trend-val" id="avg-kitchen-temp">--</span>
+                        <span class="font-semibold text-gray-200" id="avg-kitchen-temp">${avg_kitchen_temp}</span>
                     </div>
                 </div>
-                <div class="card humidity">
-                    <div class="card-header">
+
+                <!-- Bathroom Humidity Card -->
+                <div class="relative overflow-hidden bg-gray-900/40 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col gap-4 border-l-4 border-l-blue-500 hover:translate-y-[-2px] transition-transform duration-200">
+                    <div class="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Bathroom Humidity</span>
                         <span>%</span>
                     </div>
-                    <div class="card-value" id="val-bathroom-humidity">--</div>
-                    <div class="card-stats">
+                    <div class="text-4xl font-extrabold tracking-tight" id="val-bathroom-humidity">${val_bathroom_humidity}</div>
+                    <div class="text-xs text-gray-400 flex items-center gap-2">
                         <span>Moving Avg:</span>
-                        <span class="trend-val" id="avg-bathroom-humidity">--</span>
+                        <span class="font-semibold text-gray-200" id="avg-bathroom-humidity">${avg_bathroom_humidity}</span>
                     </div>
                 </div>
-                <div class="card power">
-                    <div class="card-header">
+
+                <!-- Power Meter Card -->
+                <div class="relative overflow-hidden bg-gray-900/40 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col gap-4 border-l-4 border-l-yellow-500 hover:translate-y-[-2px] transition-transform duration-200">
+                    <div class="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Power Meter</span>
                         <span>W</span>
                     </div>
-                    <div class="card-value" id="val-main-power-meter">--</div>
-                    <div class="card-stats">
+                    <div class="text-4xl font-extrabold tracking-tight" id="val-main-power-meter">${val_main_power_meter}</div>
+                    <div class="text-xs text-gray-400 flex items-center gap-2">
                         <span>Moving Avg:</span>
-                        <span class="trend-val" id="avg-main-power-meter">--</span>
+                        <span class="font-semibold text-gray-200" id="avg-main-power-meter">${avg_main_power_meter}</span>
                     </div>
                 </div>
-                <div class="card aqi">
-                    <div class="card-header">
+
+                <!-- Living Room AQI Card -->
+                <div class="relative overflow-hidden bg-gray-900/40 border border-white/10 rounded-2xl p-6 backdrop-blur-md flex flex-col gap-4 border-l-4 border-l-emerald-500 hover:translate-y-[-2px] transition-transform duration-200">
+                    <div class="flex justify-between text-gray-400 text-sm font-medium">
                         <span>Living Room AQI</span>
                         <span>AQI</span>
                     </div>
-                    <div class="card-value" id="val-living-room-aqi">--</div>
-                    <div class="card-stats">
+                    <div class="text-4xl font-extrabold tracking-tight" id="val-living-room-aqi">${val_living_room_aqi}</div>
+                    <div class="text-xs text-gray-400 flex items-center gap-2">
                         <span>Moving Avg:</span>
-                        <span class="trend-val" id="avg-living-room-aqi">--</span>
+                        <span class="font-semibold text-gray-200" id="avg-living-room-aqi">${avg_living_room_aqi}</span>
                     </div>
                 </div>
             </div>
 
             <!-- Recent Logs Table -->
-            <div class="log-section">
-                <span class="log-title">Live Ingestion Telemetry</span>
-                <div class="log-table-container">
-                    <table>
+            <div class="bg-gray-900/40 border border-white/10 rounded-2xl p-6 flex flex-col gap-4">
+                <span class="text-lg font-semibold">Live Ingestion Telemetry</span>
+                <div class="overflow-x-auto max-h-[350px] overflow-y-auto">
+                    <table class="w-full border-collapse text-left text-sm">
                         <thead>
                             <tr>
-                                <th>Timestamp</th>
-                                <th>Sensor ID</th>
-                                <th>Type</th>
-                                <th>Reading</th>
+                                <th class="text-gray-400 font-medium py-3 px-4 border-b border-white/10">Timestamp</th>
+                                <th class="text-gray-400 font-medium py-3 px-4 border-b border-white/10">Sensor ID</th>
+                                <th class="text-gray-400 font-medium py-3 px-4 border-b border-white/10">Type</th>
+                                <th class="text-gray-400 font-medium py-3 px-4 border-b border-white/10">Reading</th>
                             </tr>
                         </thead>
-                        <tbody id="log-body">
-                            <tr>
-                                <td colspan="4" style="text-align: center; color: var(--text-secondary);">Waiting for data stream...</td>
-                            </tr>
+                        <tbody id="log-body" sse-swap="reading" hx-swap="afterbegin">
+                            ${log_table_body}
                         </tbody>
                     </table>
                 </div>
@@ -114,13 +130,13 @@
         </div>
 
         <!-- Active Alerts Sidebar -->
-        <div class="sidebar-section">
-            <div class="sidebar-header">
-                <span class="sidebar-title">Security & Anomalies</span>
-                <span id="alert-counter" class="alert-badge-count" style="display: none;">0</span>
+        <div class="flex flex-col gap-6 bg-gray-900/40 border border-white/10 rounded-2xl p-6 backdrop-blur-md max-h-[calc(100vh-120px)] sticky top-[90px]">
+            <div class="flex justify-between items-center">
+                <span class="text-lg font-semibold">Security & Anomalies</span>
             </div>
-            <div id="alerts-list" class="alerts-list">
-                <div class="no-alerts" id="no-alerts-placeholder">All systems nominal. No anomalies detected.</div>
+            <div id="alerts-list" class="flex flex-col gap-4 overflow-y-auto flex-grow pr-1"
+                 sse-swap="alert" hx-swap="afterbegin">
+                ${alerts_list}
             </div>
         </div>
     </main>

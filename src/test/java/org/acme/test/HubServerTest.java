@@ -55,42 +55,16 @@ class HubServerTest implements WithAssertions {
                     .asString()
                     .contains("text/html");
             assertThat(response.body()).contains("IoT Smart Hub");
-        }
-
-        @Test
-        void shouldServeSimulatorStatusAsJson() throws Exception {
-            URI uri = URI.create("http://localhost:" + server.getPort() + "/api/status");
-            HttpRequest request = HttpRequest.newBuilder().uri(uri).GET().build();
-
-            HttpResponse<String> response =
-                    client.send(request, HttpResponse.BodyHandlers.ofString());
-
-            assertThat(response.statusCode()).isEqualTo(200);
-            assertThat(response.headers().firstValue("Content-Type"))
-                    .isPresent()
-                    .get()
-                    .asString()
-                    .contains("application/json");
-            assertThat(response.body()).contains("\"simulatorRunning\":");
-            assertThat(response.body()).contains("\"readings\":");
-            assertThat(response.body()).contains("\"alerts\":");
+            // Check that placeholders are resolved
+            assertThat(response.body()).contains("Connected & Idle");
+            assertThat(response.body()).contains("Start Simulator");
         }
 
         @Test
         void shouldStartAndStopSimulatorViaEndpoints() throws Exception {
             int port = server.getPort();
 
-            // 1. Initial status: false
-            HttpResponse<String> status1 =
-                    client.send(
-                            HttpRequest.newBuilder()
-                                    .uri(URI.create("http://localhost:" + port + "/api/status"))
-                                    .GET()
-                                    .build(),
-                            HttpResponse.BodyHandlers.ofString());
-            assertThat(status1.body()).contains("\"simulatorRunning\": false");
-
-            // 2. Start simulator
+            // 1. Start simulator via POST
             HttpResponse<String> startRes =
                     client.send(
                             HttpRequest.newBuilder()
@@ -103,19 +77,18 @@ class HubServerTest implements WithAssertions {
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
             assertThat(startRes.statusCode()).isEqualTo(200);
-            assertThat(startRes.body()).contains("\"status\":\"started\"");
+            assertThat(startRes.headers().firstValue("Content-Type"))
+                    .isPresent()
+                    .get()
+                    .asString()
+                    .contains("text/html");
+            // Returns both controls-panel and status-badge (OOB swap)
+            assertThat(startRes.body()).contains("Stop Simulator");
+            assertThat(startRes.body()).contains("hx-swap-oob=\"outerHTML\"");
+            assertThat(startRes.body()).contains("Connected & Active");
+            assertThat(simulator.isRunning()).isTrue();
 
-            // 3. Status is now true
-            HttpResponse<String> status2 =
-                    client.send(
-                            HttpRequest.newBuilder()
-                                    .uri(URI.create("http://localhost:" + port + "/api/status"))
-                                    .GET()
-                                    .build(),
-                            HttpResponse.BodyHandlers.ofString());
-            assertThat(status2.body()).contains("\"simulatorRunning\": true");
-
-            // 4. Stop simulator
+            // 2. Stop simulator via POST
             HttpResponse<String> stopRes =
                     client.send(
                             HttpRequest.newBuilder()
@@ -128,17 +101,15 @@ class HubServerTest implements WithAssertions {
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
             assertThat(stopRes.statusCode()).isEqualTo(200);
-            assertThat(stopRes.body()).contains("\"status\":\"stopped\"");
-
-            // 5. Status is now false again
-            HttpResponse<String> status3 =
-                    client.send(
-                            HttpRequest.newBuilder()
-                                    .uri(URI.create("http://localhost:" + port + "/api/status"))
-                                    .GET()
-                                    .build(),
-                            HttpResponse.BodyHandlers.ofString());
-            assertThat(status3.body()).contains("\"simulatorRunning\": false");
+            assertThat(stopRes.headers().firstValue("Content-Type"))
+                    .isPresent()
+                    .get()
+                    .asString()
+                    .contains("text/html");
+            assertThat(stopRes.body()).contains("Start Simulator");
+            assertThat(stopRes.body()).contains("hx-swap-oob=\"outerHTML\"");
+            assertThat(stopRes.body()).contains("Connected & Idle");
+            assertThat(simulator.isRunning()).isFalse();
         }
     }
 }
