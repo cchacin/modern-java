@@ -1,7 +1,7 @@
 package org.acme;
 
 import java.time.Instant;
-import java.util.Random;
+import java.util.random.RandomGenerator;
 
 public final class SensorDevice {
     private final String id;
@@ -10,7 +10,7 @@ public final class SensorDevice {
     private final double baseValue;
     private final double noiseRange;
     private final double anomalyChance;
-    private final Random random = new Random();
+    private final RandomGenerator random = RandomGenerator.getDefault();
 
     public SensorDevice(
             String id,

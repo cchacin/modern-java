@@ -17,84 +17,86 @@ public final class AnomalyDetector {
     public static Optional<Alert> detect(SensorReading reading, double rollingAverage) {
         return switch (reading) {
             // Temperature anomalies
-            case SensorReading r when r.type() == SensorType.TEMPERATURE && r.value() > 40.0 ->
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.TEMPERATURE && val > 40.0 ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
+                                    sensorId,
+                                    type,
                                     "Critical high temperature: %.1f%s"
-                                            .formatted(r.value(), r.type().getUnit()),
-                                    r.timestamp()));
-            case SensorReading r when r.type() == SensorType.TEMPERATURE && r.value() < 5.0 ->
+                                            .formatted(val, type.getUnit()),
+                                    timestamp));
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.TEMPERATURE && val < 5.0 ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
+                                    sensorId,
+                                    type,
                                     "Critical low temperature: %.1f%s"
-                                            .formatted(r.value(), r.type().getUnit()),
-                                    r.timestamp()));
-            case SensorReading r
-                    when r.type() == SensorType.TEMPERATURE
+                                            .formatted(val, type.getUnit()),
+                                    timestamp));
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.TEMPERATURE
                             && rollingAverage > 0.0
-                            && Math.abs(r.value() - rollingAverage) > 5.0 ->
+                            && Math.abs(val - rollingAverage) > 5.0 ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
+                                    sensorId,
+                                    type,
                                     "Sudden temperature shift: %.1f%s (rolling avg: %.1f%s)"
                                             .formatted(
-                                                    r.value(),
-                                                    r.type().getUnit(),
+                                                    val,
+                                                    type.getUnit(),
                                                     rollingAverage,
-                                                    r.type().getUnit()),
-                                    r.timestamp()));
+                                                    type.getUnit()),
+                                    timestamp));
 
             // Humidity anomalies
-            case SensorReading r
-                    when r.type() == SensorType.HUMIDITY
-                            && (r.value() < 15.0 || r.value() > 85.0) ->
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.HUMIDITY && (val < 15.0 || val > 85.0) ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
+                                    sensorId,
+                                    type,
                                     "Out-of-bound humidity: %.1f%s (safe range: 15-85%%)"
-                                            .formatted(r.value(), r.type().getUnit()),
-                                    r.timestamp()));
+                                            .formatted(val, type.getUnit()),
+                                    timestamp));
 
             // Air Quality anomalies
-            case SensorReading r when r.type() == SensorType.AIR_QUALITY && r.value() > 100.0 ->
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.AIR_QUALITY && val > 100.0 ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
-                                    "Poor air quality: %.0f AQI (Unhealthy)".formatted(r.value()),
-                                    r.timestamp()));
+                                    sensorId,
+                                    type,
+                                    "Poor air quality: %.0f AQI (Unhealthy)".formatted(val),
+                                    timestamp));
 
             // Power Consumption anomalies
-            case SensorReading r
-                    when r.type() == SensorType.POWER_CONSUMPTION && r.value() > 3000.0 ->
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.POWER_CONSUMPTION && val > 3000.0 ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
+                                    sensorId,
+                                    type,
                                     "Critical power surge/overload: %.0f%s"
-                                            .formatted(r.value(), r.type().getUnit()),
-                                    r.timestamp()));
-            case SensorReading r
-                    when r.type() == SensorType.POWER_CONSUMPTION
+                                            .formatted(val, type.getUnit()),
+                                    timestamp));
+            case SensorReading(var sensorId, var type, var val, var timestamp)
+                    when type == SensorType.POWER_CONSUMPTION
                             && rollingAverage > 0.0
-                            && r.value() > rollingAverage * 2.0 ->
+                            && val > rollingAverage * 2.0 ->
                     Optional.of(
                             new Alert(
-                                    r.sensorId(),
-                                    r.type(),
+                                    sensorId,
+                                    type,
                                     "Sudden power consumption spike: %.0f%s (double the rolling avg of %.0f%s)"
                                             .formatted(
-                                                    r.value(),
-                                                    r.type().getUnit(),
+                                                    val,
+                                                    type.getUnit(),
                                                     rollingAverage,
-                                                    r.type().getUnit()),
-                                    r.timestamp()));
+                                                    type.getUnit()),
+                                    timestamp));
 
             default -> Optional.empty();
         };

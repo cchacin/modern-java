@@ -1,9 +1,9 @@
 package org.acme;
 
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
+import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
@@ -13,7 +13,7 @@ public final class TelemetryAnalyzer {
     private static final int MAX_HISTORY_PER_SENSOR = 50;
     private static final int WINDOW_SIZE = 5;
 
-    private final Map<String, List<Double>> sensorHistory = new ConcurrentHashMap<>();
+    private final Map<String, Queue<Double>> sensorHistory = new ConcurrentHashMap<>();
     private final List<SensorReading> recentReadings = new CopyOnWriteArrayList<>();
     private final List<Alert> activeAlerts = new CopyOnWriteArrayList<>();
     private final List<Consumer<Result<SensorReading, Alert>>> listeners =
@@ -30,19 +30,17 @@ public final class TelemetryAnalyzer {
         recentReadings.add(reading);
         // Clean up excess global history to prevent memory leak
         if (recentReadings.size() > 500) {
-            recentReadings.remove(0);
+            recentReadings.removeFirst();
         }
 
         // Get or initialize sensor history
-        var history =
-                sensorHistory.computeIfAbsent(
-                        reading.sensorId(), k -> Collections.synchronizedList(new ArrayList<>()));
+        var history = sensorHistory.computeIfAbsent(reading.sensorId(), k -> new ArrayDeque<>());
 
         double movingAvg;
         synchronized (history) {
             history.add(reading.value());
             if (history.size() > MAX_HISTORY_PER_SENSOR) {
-                history.remove(0);
+                history.poll();
             }
 
             // Calculate moving average using Stream Gatherer
@@ -61,7 +59,7 @@ public final class TelemetryAnalyzer {
             var alert = alertOpt.get();
             activeAlerts.add(alert);
             if (activeAlerts.size() > 100) {
-                activeAlerts.remove(0);
+                activeAlerts.removeFirst();
             }
             result = Result.failure(alert);
         } else {

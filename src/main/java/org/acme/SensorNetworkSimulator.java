@@ -80,31 +80,23 @@ public final class SensorNetworkSimulator {
                                                     });
                                         }
 
-                                        // Block the manager thread until stopped or interrupted
-                                        while (running && !Thread.currentThread().isInterrupted()) {
-                                            try {
-                                                Thread.sleep(100);
-                                            } catch (InterruptedException e) {
-                                                Thread.currentThread().interrupt();
-                                                break;
-                                            }
-                                        }
+                                        // Block the manager thread by joining the scope.
+                                        // The manager thread will block here until interrupted when
+                                        // stop() is called,
+                                        // or until all sensor tasks exit on their own.
+                                        scope.join();
 
-                                        // Signal all sensors to stop
-                                        running = false;
-
-                                        // Join the scope before exiting try-with-resources to avoid
-                                        // IllegalStateException
-                                        try {
-                                            scope.join();
-                                        } catch (InterruptedException e) {
-                                            Thread.currentThread().interrupt();
-                                        }
-
+                                    } catch (InterruptedException e) {
+                                        // Manager thread was interrupted.
+                                        // try-with-resources automatically closes the scope,
+                                        // sending interrupts to all sensor tasks.
+                                        Thread.currentThread().interrupt();
                                     } catch (Exception e) {
                                         System.err.printf(
                                                 "Sensor network manager encountered error: %s%n",
                                                 e.getMessage());
+                                    } finally {
+                                        running = false;
                                     }
                                 });
     }
