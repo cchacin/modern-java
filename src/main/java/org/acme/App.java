@@ -5,7 +5,7 @@ import java.io.IOException;
 public final class App {
 
     public static void main(String[] args) {
-        int port = 8080;
+        var port = 8080;
         if (args.length > 0) {
             try {
                 port = Integer.parseInt(args[0]);
@@ -15,9 +15,9 @@ public final class App {
             }
         }
 
-        TelemetryAnalyzer analyzer = new TelemetryAnalyzer();
-        SensorNetworkSimulator simulator = new SensorNetworkSimulator(analyzer);
-        HubServer server = new HubServer(port, analyzer, simulator);
+        var analyzer = new TelemetryAnalyzer();
+        var simulator = new SensorNetworkSimulator(analyzer);
+        var server = new HubServer(port, analyzer, simulator);
 
         try {
             server.start();

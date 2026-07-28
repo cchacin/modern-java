@@ -63,14 +63,14 @@ public final class SensorNetworkSimulator {
                                     try (var scope =
                                             StructuredTaskScope.open(
                                                     StructuredTaskScope.Joiner.awaitAll())) {
-                                        for (SensorDevice device : devices) {
+                                        for (var device : devices) {
                                             scope.fork(
                                                     () -> {
                                                         while (running
                                                                 && !Thread.currentThread()
                                                                         .isInterrupted()) {
                                                             try {
-                                                                SensorReading reading =
+                                                                var reading =
                                                                         device.generateReading();
                                                                 analyzer.analyze(reading);
                                                                 Thread.sleep(

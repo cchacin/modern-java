@@ -4,8 +4,6 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.PrintWriter;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -36,7 +34,7 @@ public final class HubServer {
     private static final String ALERT_EVENT_TEMPLATE = loadTemplate("alert_event.html");
 
     private static String loadTemplate(String filename) {
-        try (InputStream is = HubServer.class.getResourceAsStream("/web/" + filename)) {
+        try (var is = HubServer.class.getResourceAsStream("/web/" + filename)) {
             if (is == null) {
                 throw new RuntimeException(
                         "Required HTML template file not found in resources: " + filename);
@@ -95,7 +93,7 @@ public final class HubServer {
             return;
         }
 
-        for (PrintWriter writer : sseClients) {
+        for (var writer : sseClients) {
             try {
                 writer.close();
             } catch (Exception ignored) {
@@ -113,9 +111,9 @@ public final class HubServer {
     }
 
     private void broadcastSseEvent(String eventName, String data) {
-        List<PrintWriter> brokenClients = new CopyOnWriteArrayList<>();
-        String singleLineData = data.replace("\r", "").replace("\n", "").trim();
-        for (PrintWriter writer : sseClients) {
+        var brokenClients = new CopyOnWriteArrayList<PrintWriter>();
+        var singleLineData = data.replace("\r", "").replace("\n", "").trim();
+        for (var writer : sseClients) {
             try {
                 writer.printf("event: %s%ndata: %s%n%n", eventName, singleLineData);
                 writer.flush();
@@ -132,11 +130,11 @@ public final class HubServer {
     // --- HTML Rendering & Component Helpers ---
 
     private static String renderStatusBadge(boolean active) {
-        String indicatorClass =
+        var indicatorClass =
                 active
                         ? "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse"
                         : "w-2 h-2 rounded-full bg-gray-400";
-        String text = active ? "Connected & Active" : "Connected & Idle";
+        var text = active ? "Connected & Active" : "Connected & Idle";
         return STATUS_BADGE_TEMPLATE
                 .replace("${indicator_class}", indicatorClass)
                 .replace("${status_text}", text)
@@ -144,11 +142,11 @@ public final class HubServer {
     }
 
     private static String renderControlsPanel(boolean active) {
-        String startBtn =
+        var startBtn =
                 active
                         ? "<button id=\"btn-start\" class=\"bg-indigo-600/50 text-white/50 font-semibold text-sm px-6 py-3 rounded-lg cursor-not-allowed\" disabled>Start Simulator</button>"
                         : "<button id=\"btn-start\" class=\"bg-indigo-600 text-white font-semibold text-sm px-6 py-3 rounded-lg shadow-[0_4px_12px_rgba(99,102,241,0.2)] hover:translate-y-[-1px] hover:bg-indigo-500 hover:shadow-[0_6px_16px_rgba(99,102,241,0.45)] transition-all duration-200\" hx-post=\"/api/simulator/start\" hx-target=\"#controls-panel\" hx-swap=\"outerHTML\">Start Simulator</button>";
-        String stopBtn =
+        var stopBtn =
                 active
                         ? "<button id=\"btn-stop\" class=\"bg-red-500/10 text-red-500 border border-red-500/20 font-semibold text-sm px-6 py-3 rounded-lg hover:bg-red-500/20 transition-all duration-200\" hx-post=\"/api/simulator/stop\" hx-target=\"#controls-panel\" hx-swap=\"outerHTML\">Stop Simulator</button>"
                         : "<button id=\"btn-stop\" class=\"bg-red-500/10 text-red-500/50 border border-red-500/5 font-semibold text-sm px-6 py-3 rounded-lg cursor-not-allowed\" disabled>Stop Simulator</button>";
@@ -159,8 +157,8 @@ public final class HubServer {
     }
 
     private static String renderReadingRow(SensorReading r, boolean isAnomalous) {
-        String anomalousClass = isAnomalous ? "bg-red-500/5 text-red-300" : "";
-        String typeBadgeClass =
+        var anomalousClass = isAnomalous ? "bg-red-500/5 text-red-300" : "";
+        var typeBadgeClass =
                 switch (r.type()) {
                     case TEMPERATURE ->
                             "bg-orange-500/10 text-orange-500 px-2 py-1 rounded text-xs font-semibold";
@@ -171,7 +169,7 @@ public final class HubServer {
                     case AIR_QUALITY ->
                             "bg-emerald-500/10 text-emerald-500 px-2 py-1 rounded text-xs font-semibold";
                 };
-        String timeStr = TIME_FORMATTER.format(r.timestamp());
+        var timeStr = TIME_FORMATTER.format(r.timestamp());
         return READING_ROW_TEMPLATE
                 .replace("${anomalous_class}", anomalousClass)
                 .replace("${time}", timeStr)
@@ -184,7 +182,7 @@ public final class HubServer {
     }
 
     private static String renderAlertCard(Alert a) {
-        String timeStr = TIME_FORMATTER.format(a.timestamp());
+        var timeStr = TIME_FORMATTER.format(a.timestamp());
         return ALERT_CARD_TEMPLATE
                 .replace("${sensor_id}", a.sensorId())
                 .replace("${message}", a.message())
@@ -195,9 +193,9 @@ public final class HubServer {
     // --- Dynamic HTMX Event Generators ---
 
     private String renderReadingEvent(SensorReading r) {
-        String rowHtml = renderReadingRow(r, false);
-        double movingAvg = analyzer.getMovingAverage(r.sensorId());
-        String avgVal =
+        var rowHtml = renderReadingRow(r, false);
+        var movingAvg = analyzer.getMovingAverage(r.sensorId());
+        var avgVal =
                 Double.isNaN(movingAvg) || movingAvg == 0.0 ? "--" : "%.1f".formatted(movingAvg);
 
         return READING_EVENT_TEMPLATE
@@ -209,11 +207,11 @@ public final class HubServer {
     }
 
     private static String renderAlertEvent(Alert a) {
-        String cardHtml = renderAlertCard(a);
-        SensorReading placeholderReading =
+        var cardHtml = renderAlertCard(a);
+        var placeholderReading =
                 new SensorReading(
                         a.sensorId(), a.type(), extractValueFromAlert(a.message()), a.timestamp());
-        String rowHtml = renderReadingRow(placeholderReading, true);
+        var rowHtml = renderReadingRow(placeholderReading, true);
 
         return ALERT_EVENT_TEMPLATE
                 .replace("${alert_card}", cardHtml)
@@ -223,8 +221,7 @@ public final class HubServer {
 
     private static double extractValueFromAlert(String message) {
         try {
-            java.util.regex.Matcher matcher =
-                    java.util.regex.Pattern.compile("[-+]?\\d*\\.\\d+|\\d+").matcher(message);
+            var matcher = java.util.regex.Pattern.compile("[-+]?\\d*\\.\\d+|\\d+").matcher(message);
             if (matcher.find()) {
                 return Double.parseDouble(matcher.group());
             }
@@ -243,23 +240,23 @@ public final class HubServer {
                 return;
             }
 
-            String path = exchange.getRequestURI().getPath();
+            var path = exchange.getRequestURI().getPath();
             if (path.equals("/")) {
                 path = "/index.html";
             }
 
             // For dynamic rendering of index.html
             if (path.equals("/index.html")) {
-                try (InputStream is = HubServer.class.getResourceAsStream("/web/index.html")) {
+                try (var is = HubServer.class.getResourceAsStream("/web/index.html")) {
                     if (is == null) {
                         exchange.sendResponseHeaders(404, -1);
                         return;
                     }
-                    String rawHtml = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+                    var rawHtml = new String(is.readAllBytes(), StandardCharsets.UTF_8);
 
                     // Render current state dynamically
-                    boolean active = simulator.isRunning();
-                    String renderedHtml =
+                    var active = simulator.isRunning();
+                    var renderedHtml =
                             rawHtml.replace("${status_badge}", renderStatusBadge(active))
                                     .replace("${controls_panel}", renderControlsPanel(active))
                                     .replace(
@@ -287,22 +284,22 @@ public final class HubServer {
                                     .replace("${log_table_body}", renderLogTableBody())
                                     .replace("${alerts_list}", renderAlertsList());
 
-                    byte[] bytes = renderedHtml.getBytes(StandardCharsets.UTF_8);
+                    var bytes = renderedHtml.getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
                     exchange.sendResponseHeaders(200, bytes.length);
-                    try (OutputStream os = exchange.getResponseBody()) {
+                    try (var os = exchange.getResponseBody()) {
                         os.write(bytes);
                     }
                 }
             } else {
                 // Return any other static file (if added in the future, e.g. images, favicon)
-                try (InputStream is = HubServer.class.getResourceAsStream("/web" + path)) {
+                try (var is = HubServer.class.getResourceAsStream("/web" + path)) {
                     if (is == null) {
                         exchange.sendResponseHeaders(404, -1);
                         return;
                     }
-                    byte[] bytes = is.readAllBytes();
-                    String contentType =
+                    var bytes = is.readAllBytes();
+                    var contentType =
                             switch (path) {
                                 case String p when p.endsWith(".html") ->
                                         "text/html; charset=utf-8";
@@ -314,7 +311,7 @@ public final class HubServer {
                             };
                     exchange.getResponseHeaders().set("Content-Type", contentType);
                     exchange.sendResponseHeaders(200, bytes.length);
-                    try (OutputStream os = exchange.getResponseBody()) {
+                    try (var os = exchange.getResponseBody()) {
                         os.write(bytes);
                     }
                 }
@@ -322,7 +319,7 @@ public final class HubServer {
         }
 
         private String formatVal(String sensorId) {
-            List<SensorReading> readings = analyzer.getRecentReadings();
+            var readings = analyzer.getRecentReadings();
             return readings.stream()
                     .filter(r -> r.sensorId().equals(sensorId))
                     .findFirst()
@@ -331,12 +328,12 @@ public final class HubServer {
         }
 
         private String formatAvg(String sensorId) {
-            double avg = analyzer.getMovingAverage(sensorId);
+            var avg = analyzer.getMovingAverage(sensorId);
             return Double.isNaN(avg) || avg == 0.0 ? "--" : "%.1f".formatted(avg);
         }
 
         private String renderLogTableBody() {
-            List<SensorReading> readings = analyzer.getRecentReadings();
+            var readings = analyzer.getRecentReadings();
             if (readings.isEmpty()) {
                 return "<tr><td colspan=\"4\" class=\"text-center text-gray-500 py-6\">Waiting for data stream...</td></tr>";
             }
@@ -354,7 +351,7 @@ public final class HubServer {
         }
 
         private String renderAlertsList() {
-            List<Alert> alerts = analyzer.getActiveAlerts();
+            var alerts = analyzer.getActiveAlerts();
             if (alerts.isEmpty()) {
                 return "<div class=\"text-gray-400 text-sm text-center py-8\" id=\"no-alerts-placeholder\">All systems nominal. No anomalies detected.</div>";
             }
@@ -385,8 +382,7 @@ public final class HubServer {
             exchange.getResponseHeaders().set("Connection", "keep-alive");
             exchange.sendResponseHeaders(200, 0);
 
-            PrintWriter writer =
-                    new PrintWriter(exchange.getResponseBody(), true, StandardCharsets.UTF_8);
+            var writer = new PrintWriter(exchange.getResponseBody(), true, StandardCharsets.UTF_8);
             sseClients.add(writer);
 
             writer.printf("event: ping%ndata: connection established%n%n");
@@ -405,12 +401,12 @@ public final class HubServer {
             simulator.start();
 
             // Return updated control panel fragment, plus the status badge OOB update
-            String response = renderControlsPanel(true) + "\n" + renderStatusBadge(true);
-            byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
+            var response = renderControlsPanel(true) + "\n" + renderStatusBadge(true);
+            var responseBytes = response.getBytes(StandardCharsets.UTF_8);
 
             exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             exchange.sendResponseHeaders(200, responseBytes.length);
-            try (OutputStream os = exchange.getResponseBody()) {
+            try (var os = exchange.getResponseBody()) {
                 os.write(responseBytes);
             }
         }
@@ -427,12 +423,12 @@ public final class HubServer {
             simulator.stop();
 
             // Return updated control panel fragment, plus the status badge OOB update
-            String response = renderControlsPanel(false) + "\n" + renderStatusBadge(false);
-            byte[] responseBytes = response.getBytes(StandardCharsets.UTF_8);
+            var response = renderControlsPanel(false) + "\n" + renderStatusBadge(false);
+            var responseBytes = response.getBytes(StandardCharsets.UTF_8);
 
             exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             exchange.sendResponseHeaders(200, responseBytes.length);
-            try (OutputStream os = exchange.getResponseBody()) {
+            try (var os = exchange.getResponseBody()) {
                 os.write(responseBytes);
             }
         }

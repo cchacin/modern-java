@@ -34,7 +34,7 @@ public final class TelemetryAnalyzer {
         }
 
         // Get or initialize sensor history
-        List<Double> history =
+        var history =
                 sensorHistory.computeIfAbsent(
                         reading.sensorId(), k -> Collections.synchronizedList(new ArrayList<>()));
 
@@ -58,7 +58,7 @@ public final class TelemetryAnalyzer {
 
         Result<SensorReading, Alert> result;
         if (alertOpt.isPresent()) {
-            Alert alert = alertOpt.get();
+            var alert = alertOpt.get();
             activeAlerts.add(alert);
             if (activeAlerts.size() > 100) {
                 activeAlerts.remove(0);
@@ -98,7 +98,7 @@ public final class TelemetryAnalyzer {
     }
 
     public double getMovingAverage(String sensorId) {
-        List<Double> history = sensorHistory.get(sensorId);
+        var history = sensorHistory.get(sensorId);
         if (history == null || history.isEmpty()) {
             return 0.0;
         }

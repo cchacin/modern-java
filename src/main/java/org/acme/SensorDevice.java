@@ -43,7 +43,7 @@ public final class SensorDevice {
      */
     public SensorReading generateReading() {
         double value;
-        boolean triggerAnomaly = random.nextDouble() < anomalyChance;
+        var triggerAnomaly = random.nextDouble() < anomalyChance;
 
         if (triggerAnomaly) {
             value =
@@ -59,7 +59,7 @@ public final class SensorDevice {
                     };
         } else {
             // Gaussian distribution around base value
-            double noise = random.nextGaussian() * noiseRange;
+            var noise = random.nextGaussian() * noiseRange;
             value = baseValue + noise;
 
             // Bounds check

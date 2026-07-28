@@ -34,7 +34,7 @@ public final class TelemetryGatherers {
                     size++;
                 }
                 sum += value;
-                double avg = sum / size;
+                var avg = sum / size;
                 return downstream.push(avg);
             }
         }

@@ -42,11 +42,10 @@ class HubServerTest implements WithAssertions {
 
         @Test
         void shouldServeDashboardHtmlAtRoot() throws Exception {
-            URI uri = URI.create("http://localhost:" + server.getPort() + "/");
-            HttpRequest request = HttpRequest.newBuilder().uri(uri).GET().build();
+            var uri = URI.create("http://localhost:" + server.getPort() + "/");
+            var request = HttpRequest.newBuilder().uri(uri).GET().build();
 
-            HttpResponse<String> response =
-                    client.send(request, HttpResponse.BodyHandlers.ofString());
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
 
             assertThat(response.statusCode()).isEqualTo(200);
             assertThat(response.headers().firstValue("Content-Type"))
@@ -62,10 +61,10 @@ class HubServerTest implements WithAssertions {
 
         @Test
         void shouldStartAndStopSimulatorViaEndpoints() throws Exception {
-            int port = server.getPort();
+            var port = server.getPort();
 
             // 1. Start simulator via POST
-            HttpResponse<String> startRes =
+            var startRes =
                     client.send(
                             HttpRequest.newBuilder()
                                     .uri(
@@ -89,7 +88,7 @@ class HubServerTest implements WithAssertions {
             assertThat(simulator.isRunning()).isTrue();
 
             // 2. Stop simulator via POST
-            HttpResponse<String> stopRes =
+            var stopRes =
                     client.send(
                             HttpRequest.newBuilder()
                                     .uri(
