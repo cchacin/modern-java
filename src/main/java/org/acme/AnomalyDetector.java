@@ -17,7 +17,7 @@ public final class AnomalyDetector {
     public static Optional<Alert> detect(SensorReading reading, double rollingAverage) {
         return switch (reading) {
             // Temperature anomalies
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.TEMPERATURE && val > 40.0 ->
                     Optional.of(
                             new Alert(
@@ -26,7 +26,7 @@ public final class AnomalyDetector {
                                     "Critical high temperature: %.1f%s"
                                             .formatted(val, type.getUnit()),
                                     timestamp));
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.TEMPERATURE && val < 5.0 ->
                     Optional.of(
                             new Alert(
@@ -35,7 +35,7 @@ public final class AnomalyDetector {
                                     "Critical low temperature: %.1f%s"
                                             .formatted(val, type.getUnit()),
                                     timestamp));
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.TEMPERATURE
                             && rollingAverage > 0.0
                             && Math.abs(val - rollingAverage) > 5.0 ->
@@ -52,7 +52,7 @@ public final class AnomalyDetector {
                                     timestamp));
 
             // Humidity anomalies
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.HUMIDITY && (val < 15.0 || val > 85.0) ->
                     Optional.of(
                             new Alert(
@@ -63,7 +63,7 @@ public final class AnomalyDetector {
                                     timestamp));
 
             // Air Quality anomalies
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.AIR_QUALITY && val > 100.0 ->
                     Optional.of(
                             new Alert(
@@ -73,7 +73,7 @@ public final class AnomalyDetector {
                                     timestamp));
 
             // Power Consumption anomalies
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.POWER_CONSUMPTION && val > 3000.0 ->
                     Optional.of(
                             new Alert(
@@ -82,7 +82,7 @@ public final class AnomalyDetector {
                                     "Critical power surge/overload: %.0f%s"
                                             .formatted(val, type.getUnit()),
                                     timestamp));
-            case SensorReading(var sensorId, var type, var val, var timestamp)
+            case SensorReading(var sensorId, var type, double val, var timestamp)
                     when type == SensorType.POWER_CONSUMPTION
                             && rollingAverage > 0.0
                             && val > rollingAverage * 2.0 ->

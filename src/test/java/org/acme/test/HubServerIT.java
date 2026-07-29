@@ -28,7 +28,7 @@ class HubServerIT implements WithAssertions {
         // Bind to ephemeral port 0
         server = new HubServer(0, analyzer, simulator);
         server.start();
-        client = HttpClient.newHttpClient();
+        client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_3).build();
     }
 
     @AfterEach

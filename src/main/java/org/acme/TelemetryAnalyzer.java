@@ -103,4 +103,15 @@ public final class TelemetryAnalyzer {
                     .orElse(0.0);
         }
     }
+
+    public double getPredictedNext(String sensorId) {
+        var history = sensorHistory.get(sensorId);
+        if (history == null || history.size() < 2) {
+            return Double.NaN;
+        }
+        synchronized (history) {
+            var arr = history.stream().mapToDouble(Double::doubleValue).toArray();
+            return VectorPredictor.predictNextValue(arr);
+        }
+    }
 }

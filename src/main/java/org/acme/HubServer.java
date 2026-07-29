@@ -26,12 +26,18 @@ public final class HubServer {
             DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
     // --- HTML Templates loaded from Classpath ---
-    private static final String STATUS_BADGE_TEMPLATE = loadTemplate("status_badge.html");
-    private static final String CONTROLS_PANEL_TEMPLATE = loadTemplate("controls_panel.html");
-    private static final String READING_ROW_TEMPLATE = loadTemplate("reading_row.html");
-    private static final String ALERT_CARD_TEMPLATE = loadTemplate("alert_card.html");
-    private static final String READING_EVENT_TEMPLATE = loadTemplate("reading_event.html");
-    private static final String ALERT_EVENT_TEMPLATE = loadTemplate("alert_event.html");
+    private static final LazyConstant<String> STATUS_BADGE_TEMPLATE =
+            LazyConstant.of(() -> loadTemplate("status_badge.html"));
+    private static final LazyConstant<String> CONTROLS_PANEL_TEMPLATE =
+            LazyConstant.of(() -> loadTemplate("controls_panel.html"));
+    private static final LazyConstant<String> READING_ROW_TEMPLATE =
+            LazyConstant.of(() -> loadTemplate("reading_row.html"));
+    private static final LazyConstant<String> ALERT_CARD_TEMPLATE =
+            LazyConstant.of(() -> loadTemplate("alert_card.html"));
+    private static final LazyConstant<String> READING_EVENT_TEMPLATE =
+            LazyConstant.of(() -> loadTemplate("reading_event.html"));
+    private static final LazyConstant<String> ALERT_EVENT_TEMPLATE =
+            LazyConstant.of(() -> loadTemplate("alert_event.html"));
 
     private static String loadTemplate(String filename) {
         try (var is = HubServer.class.getResourceAsStream("/web/" + filename)) {
@@ -136,6 +142,7 @@ public final class HubServer {
                         : "w-2 h-2 rounded-full bg-gray-400";
         var text = active ? "Connected & Active" : "Connected & Idle";
         return STATUS_BADGE_TEMPLATE
+                .get()
                 .replace("${indicator_class}", indicatorClass)
                 .replace("${status_text}", text)
                 .trim();
@@ -151,6 +158,7 @@ public final class HubServer {
                         ? "<button id=\"btn-stop\" class=\"bg-red-500/10 text-red-500 border border-red-500/20 font-semibold text-sm px-6 py-3 rounded-lg hover:bg-red-500/20 transition-all duration-200\" hx-post=\"/api/simulator/stop\" hx-target=\"#controls-panel\" hx-swap=\"outerHTML\">Stop Simulator</button>"
                         : "<button id=\"btn-stop\" class=\"bg-red-500/10 text-red-500/50 border border-red-500/5 font-semibold text-sm px-6 py-3 rounded-lg cursor-not-allowed\" disabled>Stop Simulator</button>";
         return CONTROLS_PANEL_TEMPLATE
+                .get()
                 .replace("${start_button}", startBtn)
                 .replace("${stop_button}", stopBtn)
                 .trim();
@@ -171,6 +179,7 @@ public final class HubServer {
                 };
         var timeStr = TIME_FORMATTER.format(r.timestamp());
         return READING_ROW_TEMPLATE
+                .get()
                 .replace("${anomalous_class}", anomalousClass)
                 .replace("${time}", timeStr)
                 .replace("${sensor_id}", r.sensorId())
@@ -184,6 +193,7 @@ public final class HubServer {
     private static String renderAlertCard(Alert a) {
         var timeStr = TIME_FORMATTER.format(a.timestamp());
         return ALERT_CARD_TEMPLATE
+                .get()
                 .replace("${sensor_id}", a.sensorId())
                 .replace("${message}", a.message())
                 .replace("${time}", timeStr)
@@ -197,12 +207,17 @@ public final class HubServer {
         var movingAvg = analyzer.getMovingAverage(r.sensorId());
         var avgVal =
                 Double.isNaN(movingAvg) || movingAvg == 0.0 ? "--" : "%.1f".formatted(movingAvg);
+        var predicted = analyzer.getPredictedNext(r.sensorId());
+        var predVal =
+                Double.isNaN(predicted) || predicted == 0.0 ? "--" : "%.1f".formatted(predicted);
 
         return READING_EVENT_TEMPLATE
+                .get()
                 .replace("${reading_row}", rowHtml)
                 .replace("${sensor_id}", r.sensorId())
                 .replace("${value}", "%.1f".formatted(r.value()))
                 .replace("${moving_avg}", avgVal)
+                .replace("${predicted_next}", predVal)
                 .trim();
     }
 
@@ -214,6 +229,7 @@ public final class HubServer {
         var rowHtml = renderReadingRow(placeholderReading, true);
 
         return ALERT_EVENT_TEMPLATE
+                .get()
                 .replace("${alert_card}", cardHtml)
                 .replace("${reading_row}", rowHtml)
                 .trim();
@@ -265,8 +281,12 @@ public final class HubServer {
                                     .replace(
                                             "${avg_living_room_temp}",
                                             formatAvg("living-room-temp"))
+                                    .replace(
+                                            "${pred_living_room_temp}",
+                                            formatPred("living-room-temp"))
                                     .replace("${val_kitchen_temp}", formatVal("kitchen-temp"))
                                     .replace("${avg_kitchen_temp}", formatAvg("kitchen-temp"))
+                                    .replace("${pred_kitchen_temp}", formatPred("kitchen-temp"))
                                     .replace(
                                             "${val_bathroom_humidity}",
                                             formatVal("bathroom-humidity"))
@@ -274,13 +294,22 @@ public final class HubServer {
                                             "${avg_bathroom_humidity}",
                                             formatAvg("bathroom-humidity"))
                                     .replace(
+                                            "${pred_bathroom_humidity}",
+                                            formatPred("bathroom-humidity"))
+                                    .replace(
                                             "${val_main_power_meter}",
                                             formatVal("main-power-meter"))
                                     .replace(
                                             "${avg_main_power_meter}",
                                             formatAvg("main-power-meter"))
+                                    .replace(
+                                            "${pred_main_power_meter}",
+                                            formatPred("main-power-meter"))
                                     .replace("${val_living_room_aqi}", formatVal("living-room-aqi"))
                                     .replace("${avg_living_room_aqi}", formatAvg("living-room-aqi"))
+                                    .replace(
+                                            "${pred_living_room_aqi}",
+                                            formatPred("living-room-aqi"))
                                     .replace("${log_table_body}", renderLogTableBody())
                                     .replace("${alerts_list}", renderAlertsList());
 
@@ -330,6 +359,11 @@ public final class HubServer {
         private String formatAvg(String sensorId) {
             var avg = analyzer.getMovingAverage(sensorId);
             return Double.isNaN(avg) || avg == 0.0 ? "--" : "%.1f".formatted(avg);
+        }
+
+        private String formatPred(String sensorId) {
+            var pred = analyzer.getPredictedNext(sensorId);
+            return Double.isNaN(pred) || pred == 0.0 ? "--" : "%.1f".formatted(pred);
         }
 
         private String renderLogTableBody() {
