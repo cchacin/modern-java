@@ -85,10 +85,10 @@ public final class HubServer {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 
-        server.createContext("/", new StaticFileHandler());
-        server.createContext("/api/stream", new SseHandler());
-        server.createContext("/api/simulator/start", new SimulatorStartHandler());
-        server.createContext("/api/simulator/stop", new SimulatorStopHandler());
+        server.createContext("/", new StaticFileHandler(analyzer, simulator));
+        server.createContext("/api/stream", new SseHandler(sseClients));
+        server.createContext("/api/simulator/start", new SimulatorStartHandler(simulator));
+        server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulator));
 
         server.start();
         System.out.printf("Hub Server started on port %d utilizing Virtual Threads%n", port);
@@ -289,7 +289,15 @@ public final class HubServer {
 
     // --- HTTP Handlers ---
 
-    private class StaticFileHandler implements HttpHandler {
+    private static class StaticFileHandler implements HttpHandler {
+        private final TelemetryAnalyzer analyzer;
+        private final SensorNetworkSimulator simulator;
+
+        public StaticFileHandler(TelemetryAnalyzer analyzer, SensorNetworkSimulator simulator) {
+            this.analyzer = analyzer;
+            this.simulator = simulator;
+        }
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -496,7 +504,13 @@ public final class HubServer {
         }
     }
 
-    private class SseHandler implements HttpHandler {
+    private static class SseHandler implements HttpHandler {
+        private final List<PrintWriter> sseClients;
+
+        public SseHandler(List<PrintWriter> sseClients) {
+            this.sseClients = sseClients;
+        }
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -517,7 +531,13 @@ public final class HubServer {
         }
     }
 
-    private class SimulatorStartHandler implements HttpHandler {
+    private static class SimulatorStartHandler implements HttpHandler {
+        private final SensorNetworkSimulator simulator;
+
+        public SimulatorStartHandler(SensorNetworkSimulator simulator) {
+            this.simulator = simulator;
+        }
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -539,7 +559,13 @@ public final class HubServer {
         }
     }
 
-    private class SimulatorStopHandler implements HttpHandler {
+    private static class SimulatorStopHandler implements HttpHandler {
+        private final SensorNetworkSimulator simulator;
+
+        public SimulatorStopHandler(SensorNetworkSimulator simulator) {
+            this.simulator = simulator;
+        }
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
