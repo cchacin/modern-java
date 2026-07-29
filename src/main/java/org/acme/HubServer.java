@@ -210,6 +210,10 @@ public final class HubServer {
         var predicted = analyzer.getPredictedNext(r.sensorId());
         var predVal =
                 Double.isNaN(predicted) || predicted == 0.0 ? "--" : "%.1f".formatted(predicted);
+        var trendArrow = renderTrendArrow(r, predicted);
+
+        var historyPoints = analyzer.getRecentHistory(r.sensorId(), 15);
+        var sparklineSvg = SvgSparkline.generate(historyPoints, getSparklineColor(r.type()));
 
         return READING_EVENT_TEMPLATE
                 .get()
@@ -218,6 +222,8 @@ public final class HubServer {
                 .replace("${value}", "%.1f".formatted(r.value()))
                 .replace("${moving_avg}", avgVal)
                 .replace("${predicted_next}", predVal)
+                .replace("${trend_arrow}", trendArrow)
+                .replace("${sparkline}", sparklineSvg)
                 .trim();
     }
 
@@ -244,6 +250,41 @@ public final class HubServer {
         } catch (Exception ignored) {
         }
         return 0.0;
+    }
+
+    private static String renderTrendArrow(SensorReading r, double predicted) {
+        if (Double.isNaN(predicted) || Math.abs(predicted - r.value()) < 0.05) {
+            return "<span class=\"text-xl font-bold text-gray-400\">→</span>";
+        }
+
+        boolean rising = predicted > r.value();
+        return switch (r.type()) {
+            case TEMPERATURE ->
+                    rising
+                            ? "<span class=\"text-xl font-bold text-orange-500 animate-pulse\">↑</span>"
+                            : "<span class=\"text-xl font-bold text-blue-500 animate-pulse\">↓</span>";
+            case HUMIDITY ->
+                    rising
+                            ? "<span class=\"text-xl font-bold text-blue-500 animate-pulse\">↑</span>"
+                            : "<span class=\"text-xl font-bold text-emerald-500 animate-pulse\">↓</span>";
+            case POWER_CONSUMPTION ->
+                    rising
+                            ? "<span class=\"text-xl font-bold text-yellow-500 animate-pulse\">↑</span>"
+                            : "<span class=\"text-xl font-bold text-gray-500 animate-pulse\">↓</span>";
+            case AIR_QUALITY ->
+                    rising
+                            ? "<span class=\"text-xl font-bold text-red-500 animate-pulse\">↑</span>"
+                            : "<span class=\"text-xl font-bold text-emerald-500 animate-pulse\">↓</span>";
+        };
+    }
+
+    private static String getSparklineColor(SensorType type) {
+        return switch (type) {
+            case TEMPERATURE -> "#f97316";
+            case HUMIDITY -> "#3b82f6";
+            case POWER_CONSUMPTION -> "#eab308";
+            case AIR_QUALITY -> "#10b981";
+        };
     }
 
     // --- HTTP Handlers ---
@@ -284,9 +325,20 @@ public final class HubServer {
                                     .replace(
                                             "${pred_living_room_temp}",
                                             formatPred("living-room-temp"))
+                                    .replace(
+                                            "${trend_living_room_temp}",
+                                            formatTrend("living-room-temp"))
+                                    .replace(
+                                            "${sparkline_living_room_temp}",
+                                            formatSparkline(
+                                                    "living-room-temp", SensorType.TEMPERATURE))
                                     .replace("${val_kitchen_temp}", formatVal("kitchen-temp"))
                                     .replace("${avg_kitchen_temp}", formatAvg("kitchen-temp"))
                                     .replace("${pred_kitchen_temp}", formatPred("kitchen-temp"))
+                                    .replace("${trend_kitchen_temp}", formatTrend("kitchen-temp"))
+                                    .replace(
+                                            "${sparkline_kitchen_temp}",
+                                            formatSparkline("kitchen-temp", SensorType.TEMPERATURE))
                                     .replace(
                                             "${val_bathroom_humidity}",
                                             formatVal("bathroom-humidity"))
@@ -297,6 +349,13 @@ public final class HubServer {
                                             "${pred_bathroom_humidity}",
                                             formatPred("bathroom-humidity"))
                                     .replace(
+                                            "${trend_bathroom_humidity}",
+                                            formatTrend("bathroom-humidity"))
+                                    .replace(
+                                            "${sparkline_bathroom_humidity}",
+                                            formatSparkline(
+                                                    "bathroom-humidity", SensorType.HUMIDITY))
+                                    .replace(
                                             "${val_main_power_meter}",
                                             formatVal("main-power-meter"))
                                     .replace(
@@ -305,11 +364,26 @@ public final class HubServer {
                                     .replace(
                                             "${pred_main_power_meter}",
                                             formatPred("main-power-meter"))
+                                    .replace(
+                                            "${trend_main_power_meter}",
+                                            formatTrend("main-power-meter"))
+                                    .replace(
+                                            "${sparkline_main_power_meter}",
+                                            formatSparkline(
+                                                    "main-power-meter",
+                                                    SensorType.POWER_CONSUMPTION))
                                     .replace("${val_living_room_aqi}", formatVal("living-room-aqi"))
                                     .replace("${avg_living_room_aqi}", formatAvg("living-room-aqi"))
                                     .replace(
                                             "${pred_living_room_aqi}",
                                             formatPred("living-room-aqi"))
+                                    .replace(
+                                            "${trend_living_room_aqi}",
+                                            formatTrend("living-room-aqi"))
+                                    .replace(
+                                            "${sparkline_living_room_aqi}",
+                                            formatSparkline(
+                                                    "living-room-aqi", SensorType.AIR_QUALITY))
                                     .replace("${log_table_body}", renderLogTableBody())
                                     .replace("${alerts_list}", renderAlertsList());
 
@@ -364,6 +438,25 @@ public final class HubServer {
         private String formatPred(String sensorId) {
             var pred = analyzer.getPredictedNext(sensorId);
             return Double.isNaN(pred) || pred == 0.0 ? "--" : "%.1f".formatted(pred);
+        }
+
+        private String formatTrend(String sensorId) {
+            var readings = analyzer.getRecentReadings();
+            var latest =
+                    readings.stream()
+                            .filter(r -> r.sensorId().equals(sensorId))
+                            .findFirst()
+                            .orElse(null);
+            if (latest == null) {
+                return "<span class=\"text-xl font-bold text-gray-400\">→</span>";
+            }
+            var pred = analyzer.getPredictedNext(sensorId);
+            return renderTrendArrow(latest, pred);
+        }
+
+        private String formatSparkline(String sensorId, SensorType type) {
+            var historyPoints = analyzer.getRecentHistory(sensorId, 15);
+            return SvgSparkline.generate(historyPoints, getSparklineColor(type));
         }
 
         private String renderLogTableBody() {

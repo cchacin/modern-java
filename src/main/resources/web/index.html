@@ -33,7 +33,13 @@
                         <span>Living Room Temp</span>
                         <span>°C</span>
                     </div>
-                    <div class="text-4xl font-extrabold tracking-tight" id="val-living-room-temp">${val_living_room_temp}</div>
+                    <div class="flex items-baseline justify-between">
+                        <div class="text-4xl font-extrabold tracking-tight" id="val-living-room-temp">${val_living_room_temp}</div>
+                        <div id="trend-living-room-temp">${trend_living_room_temp}</div>
+                    </div>
+                    <div id="chart-living-room-temp" class="h-8 w-full flex items-end">
+                        ${sparkline_living_room_temp}
+                    </div>
                     <div class="flex flex-col gap-1">
                         <div class="text-xs text-gray-400 flex items-center gap-2">
                             <span>Moving Avg:</span>
@@ -52,7 +58,13 @@
                         <span>Kitchen Temp</span>
                         <span>°C</span>
                     </div>
-                    <div class="text-4xl font-extrabold tracking-tight" id="val-kitchen-temp">${val_kitchen_temp}</div>
+                    <div class="flex items-baseline justify-between">
+                        <div class="text-4xl font-extrabold tracking-tight" id="val-kitchen-temp">${val_kitchen_temp}</div>
+                        <div id="trend-kitchen-temp">${trend_kitchen_temp}</div>
+                    </div>
+                    <div id="chart-kitchen-temp" class="h-8 w-full flex items-end">
+                        ${sparkline_kitchen_temp}
+                    </div>
                     <div class="flex flex-col gap-1">
                         <div class="text-xs text-gray-400 flex items-center gap-2">
                             <span>Moving Avg:</span>
@@ -71,7 +83,13 @@
                         <span>Bathroom Humidity</span>
                         <span>%</span>
                     </div>
-                    <div class="text-4xl font-extrabold tracking-tight" id="val-bathroom-humidity">${val_bathroom_humidity}</div>
+                    <div class="flex items-baseline justify-between">
+                        <div class="text-4xl font-extrabold tracking-tight" id="val-bathroom-humidity">${val_bathroom_humidity}</div>
+                        <div id="trend-bathroom-humidity">${trend_bathroom_humidity}</div>
+                    </div>
+                    <div id="chart-bathroom-humidity" class="h-8 w-full flex items-end">
+                        ${sparkline_bathroom_humidity}
+                    </div>
                     <div class="flex flex-col gap-1">
                         <div class="text-xs text-gray-400 flex items-center gap-2">
                             <span>Moving Avg:</span>
@@ -90,7 +108,13 @@
                         <span>Power Meter</span>
                         <span>W</span>
                     </div>
-                    <div class="text-4xl font-extrabold tracking-tight" id="val-main-power-meter">${val_main_power_meter}</div>
+                    <div class="flex items-baseline justify-between">
+                        <div class="text-4xl font-extrabold tracking-tight" id="val-main-power-meter">${val_main_power_meter}</div>
+                        <div id="trend-main-power-meter">${trend_main_power_meter}</div>
+                    </div>
+                    <div id="chart-main-power-meter" class="h-8 w-full flex items-end">
+                        ${sparkline_main_power_meter}
+                    </div>
                     <div class="flex flex-col gap-1">
                         <div class="text-xs text-gray-400 flex items-center gap-2">
                             <span>Moving Avg:</span>
@@ -109,7 +133,13 @@
                         <span>Living Room AQI</span>
                         <span>AQI</span>
                     </div>
-                    <div class="text-4xl font-extrabold tracking-tight" id="val-living-room-aqi">${val_living_room_aqi}</div>
+                    <div class="flex items-baseline justify-between">
+                        <div class="text-4xl font-extrabold tracking-tight" id="val-living-room-aqi">${val_living_room_aqi}</div>
+                        <div id="trend-living-room-aqi">${trend_living_room_aqi}</div>
+                    </div>
+                    <div id="chart-living-room-aqi" class="h-8 w-full flex items-end">
+                        ${sparkline_living_room_aqi}
+                    </div>
                     <div class="flex flex-col gap-1">
                         <div class="text-xs text-gray-400 flex items-center gap-2">
                             <span>Moving Avg:</span>

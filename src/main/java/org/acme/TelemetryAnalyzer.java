@@ -114,4 +114,17 @@ public final class TelemetryAnalyzer {
             return VectorPredictor.predictNextValue(arr);
         }
     }
+
+    public double[] getRecentHistory(String sensorId, int points) {
+        var history = sensorHistory.get(sensorId);
+        if (history == null || history.isEmpty()) {
+            return new double[0];
+        }
+        synchronized (history) {
+            return history.stream()
+                    .mapToDouble(Double::doubleValue)
+                    .skip(Math.max(0, history.size() - points))
+                    .toArray();
+        }
+    }
 }
