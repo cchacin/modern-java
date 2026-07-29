@@ -1,17 +1,26 @@
 package org.acme;
 
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 
 public final class App {
 
+    private static final Logger LOGGER = System.getLogger(App.class.getName());
+
     public static void main(String[] args) {
+        System.setProperty(
+                "java.util.logging.SimpleFormatter.format", "[%1$tF %1$tT] [%4$s] %5$s%6$s%n");
+
         var port = 8080;
         if (args.length > 0) {
             try {
                 port = Integer.parseInt(args[0]);
             } catch (NumberFormatException e) {
-                System.err.printf(
-                        "Invalid port provided: '%s'. Using default port 8080.%n", args[0]);
+                LOGGER.log(
+                        Level.WARNING,
+                        "Invalid port provided: ''{0}''. Using default port 8080.",
+                        args[0]);
             }
         }
 
@@ -24,27 +33,27 @@ public final class App {
 
             // Automatically start the simulator network by default
             simulator.start();
-            System.out.println("Sensor simulator network automatically started.");
-            System.out.printf("Open your browser and navigate to: http://localhost:%d%n", port);
+            LOGGER.log(Level.INFO, "Sensor simulator network automatically started.");
+            LOGGER.log(Level.INFO, "Open your browser and navigate to: http://localhost:{0}", port);
 
             // Add shutdown hook for graceful termination
             Runtime.getRuntime()
                     .addShutdownHook(
                             new Thread(
                                     () -> {
-                                        System.out.println("\\nShutting down Smart Hub...");
+                                        LOGGER.log(Level.INFO, "Shutting down Smart Hub...");
                                         simulator.stop();
                                         server.stop();
-                                        System.out.println("Graceful shutdown complete.");
+                                        LOGGER.log(Level.INFO, "Graceful shutdown complete.");
                                     }));
 
             // Block main thread to keep running
             Thread.currentThread().join();
 
         } catch (IOException e) {
-            System.err.printf("Server failed to start on port %d: %s%n", port, e.getMessage());
+            LOGGER.log(Level.ERROR, "Server failed to start on port " + port, e);
         } catch (InterruptedException e) {
-            System.out.println("Main thread interrupted. Exiting.");
+            LOGGER.log(Level.WARNING, "Main thread interrupted. Exiting.");
             Thread.currentThread().interrupt();
         }
     }

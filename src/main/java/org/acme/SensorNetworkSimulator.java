@@ -1,10 +1,14 @@
 package org.acme;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.StructuredTaskScope;
 
 public final class SensorNetworkSimulator {
+
+    private static final Logger LOGGER = System.getLogger(SensorNetworkSimulator.class.getName());
 
     private final TelemetryAnalyzer analyzer;
     private final List<SensorDevice> devices;
@@ -73,8 +77,9 @@ public final class SensorNetworkSimulator {
                                                             } catch (Exception e) {
                                                                 // Prevent one failing sensor from
                                                                 // stopping the simulation
-                                                                System.err.printf(
-                                                                        "Error in sensor simulator '%s': %s%n",
+                                                                LOGGER.log(
+                                                                        Level.WARNING,
+                                                                        "Error in sensor simulator ''{0}'': {1}",
                                                                         device.getId(),
                                                                         e.getMessage());
                                                             }
@@ -95,9 +100,11 @@ public final class SensorNetworkSimulator {
                                         // sending interrupts to all sensor tasks.
                                         Thread.currentThread().interrupt();
                                     } catch (Exception e) {
-                                        System.err.printf(
-                                                "Sensor network manager encountered error: %s%n",
-                                                e.getMessage());
+                                        LOGGER.log(
+                                                Level.ERROR,
+                                                "Sensor network manager encountered error: "
+                                                        + e.getMessage(),
+                                                e);
                                     } finally {
                                         running = false;
                                     }

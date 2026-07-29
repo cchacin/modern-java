@@ -1,5 +1,7 @@
 package org.acme;
 
+import java.util.Locale;
+
 public final class SvgSparkline {
 
     private SvgSparkline() {}
@@ -46,9 +48,9 @@ public final class SvgSparkline {
             double y = height - (((history[i] - min) * activeHeight) / (max - min) + padding);
 
             if (i == 0) {
-                sb.append("M ").append(String.format(java.util.Locale.US, "%.1f %.1f", x, y));
+                sb.append("M ").append(String.format(Locale.US, "%.1f %.1f", x, y));
             } else {
-                sb.append(" L ").append(String.format(java.util.Locale.US, "%.1f %.1f", x, y));
+                sb.append(" L ").append(String.format(Locale.US, "%.1f %.1f", x, y));
             }
         }
 

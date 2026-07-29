@@ -5,17 +5,23 @@ import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class HubServer {
+
+    private static final Logger LOGGER = System.getLogger(HubServer.class.getName());
 
     private final int port;
     private final TelemetryAnalyzer analyzer;
@@ -92,7 +98,8 @@ public final class HubServer {
         server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulator));
 
         server.start();
-        System.out.printf("Hub Server started on port %d utilizing Virtual Threads%n", port);
+        LOGGER.log(
+                Level.INFO, "Hub Server started on port {0} utilizing Virtual Threads", getPort());
     }
 
     public synchronized void stop() {
@@ -110,7 +117,7 @@ public final class HubServer {
 
         server.stop(1);
         server = null;
-        System.out.println("Hub Server stopped.");
+        LOGGER.log(Level.INFO, "Hub Server stopped.");
     }
 
     public int getPort() {
@@ -244,7 +251,7 @@ public final class HubServer {
 
     private static double extractValueFromAlert(String message) {
         try {
-            var matcher = java.util.regex.Pattern.compile("[-+]?\\d*\\.\\d+|\\d+").matcher(message);
+            var matcher = Pattern.compile("[-+]?\\d*\\.\\d+|\\d+").matcher(message);
             if (matcher.find()) {
                 return Double.parseDouble(matcher.group());
             }
@@ -480,7 +487,7 @@ public final class HubServer {
                             Collectors.collectingAndThen(
                                     Collectors.toList(),
                                     list -> {
-                                        java.util.Collections.reverse(list);
+                                        Collections.reverse(list);
                                         return list.stream();
                                     }))
                     .collect(Collectors.joining());
@@ -498,7 +505,7 @@ public final class HubServer {
                             Collectors.collectingAndThen(
                                     Collectors.toList(),
                                     list -> {
-                                        java.util.Collections.reverse(list);
+                                        Collections.reverse(list);
                                         return list.stream();
                                     }))
                     .collect(Collectors.joining());
