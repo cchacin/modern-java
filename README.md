@@ -1,19 +1,21 @@
 # Modern Java IoT Smart Hub & Predictor
 
-A real-world project built for the **Modern Java in the Wild** hackathon. This application simulates a smart home IoT gateway, ingesting telemetry from multiple smart home sensors (temperature, humidity, power consumption, air quality), analyzing it in real-time, detecting anomalies, and serving a premium web-based dashboard.
+A real-world project built for the **Modern Java in the Wild** hackathon. This application simulates a smart home IoT gateway, ingesting telemetry from multiple smart home sensors (temperature, humidity, power consumption, air quality), analyzing it in real-time using CPU-accelerated math, detecting anomalies, and serving a premium web-based dashboard.
 
 ---
 
-## 🚀 Showcasing Modern Java (JDK 25) Features
+## 🚀 Showcasing Modern Java (JDK 26) Features
 
-This project utilizes the latest language developments in JDK 21 through JDK 25:
+This project utilizes the latest language developments in JDK 21 through JDK 26:
 
 1. **Virtual Threads**: Handles concurrent sensor simulators and HTTP connection tasks lightweight without carrier thread starvation.
-2. **Structured Concurrency (JEP 505 Preview)**: Coordinates the concurrent execution of multiple background sensor simulators inside `SensorNetworkSimulator` using a scoped lifecycle, ensuring clean shutdown and no orphaned threads.
-3. **Stream Gatherers (JDK 22/24)**: Utilizes a custom stateful intermediate stream gatherer in `TelemetryGatherers.movingAverage()` to calculate sliding window averages dynamically over time-series data.
-4. **Pattern Matching for switch & Records**: Decouples and simplifies polymorphic anomaly detection in `AnomalyDetector` with type-pattern guards and direct record deconstruction.
-5. **Sealed Interfaces & Records**: Strongly typed domain modeling using a sealed `Result` interface permitting `Success` and `Failure` records.
-6. **Virtual-Thread-Driven Embedded HTTP Server**: Runs the native JDK `HttpServer` with `Executors.newVirtualThreadPerTaskExecutor()`, handling requests (including static dashboard files, REST status JSON, and Server-Sent Events stream) completely concurrently on virtual threads.
+2. **Structured Concurrency ([JEP 525](https://openjdk.org/jeps/525) Preview)**: Coordinates the concurrent execution of multiple background sensor simulators inside [SensorNetworkSimulator](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/SensorNetworkSimulator.java) using a scoped lifecycle, ensuring clean shutdown and no orphaned threads.
+3. **Lazy Constants ([JEP 526](https://openjdk.org/jeps/526) Preview)**: Defers HTML template file loading in [HubServer](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/HubServer.java) until requested by clients, avoiding eager static class loading errors.
+4. **Vector API ([JEP 529](https://openjdk.org/jeps/529) Incubator)**: Accelerates linear regression computations inside [VectorPredictor](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/VectorPredictor.java) using 256/512-bit register SIMD hardware parallelism to forecast next sensor values.
+5. **Primitive Types in Patterns ([JEP 530](https://openjdk.org/jeps/530) Preview)**: Simplifies type matching check and record deconstruction using explicit primitive patterns (such as `double val`) in [AnomalyDetector](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/AnomalyDetector.java).
+6. **HTTP/3 Client Support ([JEP 517](https://openjdk.org/jeps/517))**: Demonstrates native HTTP/3 client configuration in [HubServerIT](file:///Users/cchacin/Git/modern-java/src/test/java/org/acme/test/HubServerIT.java) with automatic negotiation and graceful fallback.
+7. **Stream Gatherers ([JEP 473](https://openjdk.org/jeps/473))**: Utilizes a stateful intermediate stream gatherer in [TelemetryGatherers](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/TelemetryGatherers.java) to calculate sliding window averages dynamically over time-series data.
+8. **Sealed Interfaces & Records**: Strongly typed domain modeling using a sealed `Result` interface permitting `Success` and `Failure` records.
 
 ---
 
@@ -28,8 +30,9 @@ graph TD
         S4[AQI Monitor] -->|Real-time Ingestion| Analyzer
     end
 
-    subgraph "Smart Hub Core (JDK 25)"
+    subgraph "Smart Hub Core (JDK 26)"
         Analyzer[TelemetryAnalyzer] -->|Custom Stream Gatherer| RollingAvg[Moving Averages]
+        Analyzer -->|SIMD Linear Regression / Vector API| VectorPredictor[VectorPredictor]
         Analyzer -->|Pattern Matching & Records| AnomalyDetector[Anomaly & Alert Detector]
         
         HubServer[HubServer - Native HTTP Server] -->|Polls Status / Starts Simulator| Analyzer
@@ -42,25 +45,25 @@ graph TD
 ## 🛠️ Getting Started
 
 ### Requirements
-- **JDK 25** installed (with environment configured, e.g., using `jenv` or `sdkman`)
-- **Maven Wrapper** (included, `./mvnw`)
+- **JDK 26** installed (with environment configured, e.g., using `jenv` or `sdkman`)
+- **Maven** (or included Maven wrapper `./mvnw`)
 
 ### Running the Application
 
 To run the application locally on your machine:
 
-1. Compile the project and build the self-contained package:
+1. Compile the project and build the package:
    ```bash
    ./mvnw clean package
    ```
 
-2. Run the application using the preconfigured Maven runner (starts JVM with `--enable-preview` flags):
+2. Run the application using the preconfigured Maven runner (automatically appends `--enable-preview` and `--add-modules jdk.incubator.vector` flags):
    ```bash
    ./mvnw exec:exec
    ```
-   *Alternatively, you can run the JAR file directly with preview features enabled*:
+   *Alternatively, you can run the JAR file directly with the required JVM flags*:
    ```bash
-   java --enable-preview -jar target/lib-1.0-SNAPSHOT.jar 8080
+   java --enable-preview --add-modules jdk.incubator.vector -jar target/lib-1.0-SNAPSHOT.jar 8080
    ```
 
 3. Open your browser and navigate to:
@@ -90,7 +93,8 @@ To run the application locally on your machine:
 - `src/main/java/org/acme/`
   - [App.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/App.java): Main entry point setting up the scheduler and server.
   - [HubServer.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/HubServer.java): Native HTTP server running on virtual threads and serving a glassmorphic HTML/JS/CSS dashboard.
-  - [TelemetryAnalyzer.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/TelemetryAnalyzer.java): Thread-safe telemetry processing and rolling average storage.
+  - [TelemetryAnalyzer.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/TelemetryAnalyzer.java): Thread-safe telemetry processing, rolling average, and regression prediction.
+  - [VectorPredictor.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/VectorPredictor.java): Linear regression forecasting engine accelerated by the Vector API.
   - [TelemetryGatherers.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/TelemetryGatherers.java): Custom moving average Stream Gatherer.
   - [AnomalyDetector.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/AnomalyDetector.java): Pattern matching rules to catch spikes and out-of-bound readings.
   - [SensorNetworkSimulator.java](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/SensorNetworkSimulator.java): Simulator running devices concurrently on virtual threads using `StructuredTaskScope`.
