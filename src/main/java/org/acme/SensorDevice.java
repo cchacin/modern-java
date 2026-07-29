@@ -1,6 +1,7 @@
 package org.acme;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.random.RandomGenerator;
 
 public final class SensorDevice {
@@ -22,9 +23,7 @@ public final class SensorDevice {
         if (id == null || id.isBlank()) {
             throw new IllegalArgumentException("Sensor ID cannot be null or blank");
         }
-        if (type == null) {
-            throw new IllegalArgumentException("Sensor type cannot be null");
-        }
+        Objects.requireNonNull(type, "Sensor type cannot be null");
         if (intervalMillis <= 0) {
             throw new IllegalArgumentException("Interval must be greater than 0");
         }

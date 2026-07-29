@@ -1,6 +1,7 @@
 package org.acme;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.StructuredTaskScope;
 
 public final class SensorNetworkSimulator {
@@ -11,11 +12,8 @@ public final class SensorNetworkSimulator {
     private volatile boolean running = false;
 
     public SensorNetworkSimulator(TelemetryAnalyzer analyzer) {
-        if (analyzer == null) {
-            throw new IllegalArgumentException("Analyzer cannot be null");
-        }
-        this.analyzer = analyzer;
-        this.devices =
+        this(
+                analyzer,
                 List.of(
                         new SensorDevice(
                                 "living-room-temp", SensorType.TEMPERATURE, 1000, 21.5, 0.5, 0.02),
@@ -31,7 +29,12 @@ public final class SensorNetworkSimulator {
                                 100.0,
                                 0.01),
                         new SensorDevice(
-                                "living-room-aqi", SensorType.AIR_QUALITY, 2000, 18.0, 3.0, 0.02));
+                                "living-room-aqi", SensorType.AIR_QUALITY, 2000, 18.0, 3.0, 0.02)));
+    }
+
+    public SensorNetworkSimulator(TelemetryAnalyzer analyzer, List<SensorDevice> devices) {
+        this.analyzer = Objects.requireNonNull(analyzer, "Analyzer cannot be null");
+        this.devices = List.copyOf(Objects.requireNonNull(devices, "Devices list cannot be null"));
     }
 
     /**

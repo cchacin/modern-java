@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.stream.Collectors;
@@ -53,8 +54,8 @@ public final class HubServer {
 
     public HubServer(int port, TelemetryAnalyzer analyzer, SensorNetworkSimulator simulator) {
         this.port = port;
-        this.analyzer = analyzer;
-        this.simulator = simulator;
+        this.analyzer = Objects.requireNonNull(analyzer, "Analyzer cannot be null");
+        this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
 
         // Register listener to push real-time events to SSE clients
         this.analyzer.addListener(
@@ -294,8 +295,8 @@ public final class HubServer {
         private final SensorNetworkSimulator simulator;
 
         public StaticFileHandler(TelemetryAnalyzer analyzer, SensorNetworkSimulator simulator) {
-            this.analyzer = analyzer;
-            this.simulator = simulator;
+            this.analyzer = Objects.requireNonNull(analyzer, "Analyzer cannot be null");
+            this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
         }
 
         @Override
@@ -508,7 +509,7 @@ public final class HubServer {
         private final List<PrintWriter> sseClients;
 
         public SseHandler(List<PrintWriter> sseClients) {
-            this.sseClients = sseClients;
+            this.sseClients = Objects.requireNonNull(sseClients, "sseClients list cannot be null");
         }
 
         @Override
@@ -535,7 +536,7 @@ public final class HubServer {
         private final SensorNetworkSimulator simulator;
 
         public SimulatorStartHandler(SensorNetworkSimulator simulator) {
-            this.simulator = simulator;
+            this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
         }
 
         @Override
@@ -563,7 +564,7 @@ public final class HubServer {
         private final SensorNetworkSimulator simulator;
 
         public SimulatorStopHandler(SensorNetworkSimulator simulator) {
-            this.simulator = simulator;
+            this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
         }
 
         @Override
