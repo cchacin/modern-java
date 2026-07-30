@@ -32,6 +32,8 @@ public final class TelemetryAnalyzer {
 
     private final Function<HazardType, Optional<Instant>> hazardLastEmittedReader;
     private final BiConsumer<HazardType, Instant> hazardLastEmittedWriter;
+    private final Consumer<SensorReading> readingPersister;
+    private final Consumer<Alert> alertPersister;
     private static final Duration HAZARD_COOLDOWN = Duration.ofSeconds(10);
 
     private final BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector;
@@ -67,6 +69,22 @@ public final class TelemetryAnalyzer {
             Function<double[], Double> predictor,
             Function<HazardType, Optional<Instant>> hazardLastEmittedReader,
             BiConsumer<HazardType, Instant> hazardLastEmittedWriter) {
+        this(
+                anomalyDetector,
+                predictor,
+                hazardLastEmittedReader,
+                hazardLastEmittedWriter,
+                r -> {},
+                a -> {});
+    }
+
+    public TelemetryAnalyzer(
+            BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector,
+            Function<double[], Double> predictor,
+            Function<HazardType, Optional<Instant>> hazardLastEmittedReader,
+            BiConsumer<HazardType, Instant> hazardLastEmittedWriter,
+            Consumer<SensorReading> readingPersister,
+            Consumer<Alert> alertPersister) {
         this.anomalyDetector =
                 Objects.requireNonNull(anomalyDetector, "anomalyDetector cannot be null");
         this.predictor = Objects.requireNonNull(predictor, "predictor cannot be null");
@@ -76,6 +94,10 @@ public final class TelemetryAnalyzer {
         this.hazardLastEmittedWriter =
                 Objects.requireNonNull(
                         hazardLastEmittedWriter, "hazardLastEmittedWriter cannot be null");
+        this.readingPersister =
+                Objects.requireNonNull(readingPersister, "readingPersister cannot be null");
+        this.alertPersister =
+                Objects.requireNonNull(alertPersister, "alertPersister cannot be null");
     }
 
     /**
@@ -86,6 +108,7 @@ public final class TelemetryAnalyzer {
      * @return a Success containing the reading, or a Failure containing the Alert if anomalous
      */
     public Result<SensorReading, Alert> analyze(SensorReading reading) {
+        readingPersister.accept(reading);
         recentReadings.add(reading);
         // Clean up excess global history to prevent memory leak
         if (recentReadings.size() > 500) {
@@ -152,6 +175,7 @@ public final class TelemetryAnalyzer {
         Result<SensorReading, Alert> result;
         if (alertOpt.isPresent()) {
             var alert = alertOpt.get();
+            alertPersister.accept(alert);
             activeAlerts.add(alert);
             if (activeAlerts.size() > 100) {
                 activeAlerts.removeFirst();
@@ -180,6 +204,7 @@ public final class TelemetryAnalyzer {
 
     public Result<SensorReading, Alert> recordAlert(Alert alert) {
         Objects.requireNonNull(alert, "Alert cannot be null");
+        alertPersister.accept(alert);
         activeAlerts.add(alert);
         if (activeAlerts.size() > 100) {
             activeAlerts.removeFirst();

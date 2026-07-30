@@ -116,3 +116,5 @@ release.properties
 
 *.jqwik-database
 dependency-reduced-pom.xml
+*.db
+*.db-journal

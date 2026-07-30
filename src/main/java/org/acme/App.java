@@ -24,7 +24,13 @@ public final class App {
             }
         }
 
-        var analyzer = new TelemetryAnalyzer();
+        var jdbcUrl = System.getenv("JDBC_URL");
+        if (jdbcUrl == null) {
+            jdbcUrl = System.getProperty("jdbc.url");
+        }
+
+        var analyzer = JdbcTelemetryRepository.createAnalyzer(jdbcUrl);
+
         var simulator = new SensorNetworkSimulator(analyzer::analyze);
         var server =
                 new HubServer(
