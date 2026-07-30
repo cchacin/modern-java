@@ -3,11 +3,15 @@ package org.acme;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 public class FaultInjectorHandler implements HttpHandler {
+
+    private static final Logger LOGGER = System.getLogger(FaultInjectorHandler.class.getName());
 
     private final Consumer<FaultType> faultInjector;
 
@@ -33,6 +37,7 @@ public class FaultInjectorHandler implements HttpHandler {
             }
         }
 
+        LOGGER.log(Level.INFO, "Fault injection requested via UI/API: {0}", faultType);
         faultInjector.accept(faultType);
 
         var response =

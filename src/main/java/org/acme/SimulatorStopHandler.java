@@ -3,10 +3,15 @@ package org.acme;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 
 public class SimulatorStopHandler implements HttpHandler {
+
+    private static final Logger LOGGER = System.getLogger(SimulatorStopHandler.class.getName());
+
     private final Runnable simulatorStopper;
 
     public SimulatorStopHandler(Runnable simulatorStopper) {
@@ -21,6 +26,7 @@ public class SimulatorStopHandler implements HttpHandler {
             return;
         }
 
+        LOGGER.log(Level.INFO, "HTTP request received to STOP sensor simulator network");
         simulatorStopper.run();
 
         // Return updated control panel fragment, plus the status badge OOB update

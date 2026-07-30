@@ -1,5 +1,7 @@
 package org.acme;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -15,6 +17,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class TelemetryAnalyzer {
+
+    private static final Logger LOGGER = System.getLogger(TelemetryAnalyzer.class.getName());
 
     private static final int MAX_HISTORY_PER_SENSOR = 50;
     private static final int WINDOW_SIZE = 5;
@@ -87,6 +91,11 @@ public final class TelemetryAnalyzer {
             if (lastEmitted == null
                     || Duration.between(lastEmitted, now).compareTo(HAZARD_COOLDOWN) > 0) {
                 lastEmittedHazards.put(hazard.type(), now);
+                LOGGER.log(
+                        Level.WARNING,
+                        "COMPOUND HAZARD DETECTED: {0} ({1})",
+                        hazard.description(),
+                        hazard.type());
                 alertOpt =
                         Optional.of(
                                 new Alert(
@@ -100,6 +109,13 @@ public final class TelemetryAnalyzer {
         if (alertOpt.isEmpty()) {
             // Fall back to single-sensor anomaly detection
             alertOpt = anomalyDetector.apply(reading, movingAvg);
+            if (alertOpt.isPresent()) {
+                LOGGER.log(
+                        Level.WARNING,
+                        "SENSOR ANOMALY DETECTED [{0}]: {1}",
+                        reading.sensorId(),
+                        alertOpt.get().message());
+            }
         }
 
         Result<SensorReading, Alert> result;
