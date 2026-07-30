@@ -5,19 +5,20 @@ import java.lang.System.Logger.Level;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.StructuredTaskScope;
+import java.util.function.Consumer;
 
 public final class SensorNetworkSimulator {
 
     private static final Logger LOGGER = System.getLogger(SensorNetworkSimulator.class.getName());
 
-    private final TelemetryAnalyzer analyzer;
+    private final Consumer<SensorReading> readingConsumer;
     private final List<SensorDevice> devices;
     private Thread managerThread;
     private volatile boolean running = false;
 
-    public SensorNetworkSimulator(TelemetryAnalyzer analyzer) {
+    public SensorNetworkSimulator(Consumer<SensorReading> readingConsumer) {
         this(
-                analyzer,
+                readingConsumer,
                 List.of(
                         new SensorDevice(
                                 "living-room-temp", SensorType.TEMPERATURE, 1000, 21.5, 0.5, 0.02),
@@ -36,8 +37,10 @@ public final class SensorNetworkSimulator {
                                 "living-room-aqi", SensorType.AIR_QUALITY, 2000, 18.0, 3.0, 0.02)));
     }
 
-    public SensorNetworkSimulator(TelemetryAnalyzer analyzer, List<SensorDevice> devices) {
-        this.analyzer = Objects.requireNonNull(analyzer, "Analyzer cannot be null");
+    public SensorNetworkSimulator(
+            Consumer<SensorReading> readingConsumer, List<SensorDevice> devices) {
+        this.readingConsumer =
+                Objects.requireNonNull(readingConsumer, "Reading consumer cannot be null");
         this.devices = List.copyOf(Objects.requireNonNull(devices, "Devices list cannot be null"));
     }
 
@@ -68,7 +71,7 @@ public final class SensorNetworkSimulator {
                                                             try {
                                                                 var reading =
                                                                         device.generateReading();
-                                                                analyzer.analyze(reading);
+                                                                readingConsumer.accept(reading);
                                                                 Thread.sleep(
                                                                         device.getIntervalMillis());
                                                             } catch (InterruptedException e) {

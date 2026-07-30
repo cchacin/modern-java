@@ -25,8 +25,20 @@ public final class App {
         }
 
         var analyzer = new TelemetryAnalyzer();
-        var simulator = new SensorNetworkSimulator(analyzer);
-        var server = new HubServer(port, analyzer, simulator);
+        var simulator = new SensorNetworkSimulator(analyzer::analyze);
+        var server =
+                new HubServer(
+                        port,
+                        analyzer::getRecentReadings,
+                        analyzer::getMovingAverage,
+                        analyzer::getPredictedNext,
+                        analyzer::getRecentHistory,
+                        analyzer::getActiveAlerts,
+                        simulator::isRunning,
+                        simulator::start,
+                        simulator::stop);
+
+        analyzer.addListener(server::onIngestionEvent);
 
         try {
             server.start();

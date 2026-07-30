@@ -17,7 +17,7 @@ class SensorNetworkSimulatorTest implements WithAssertions {
         void shouldGenerateReadingsConcurrentlyAndStopSuccessfully() {
             TelemetryAnalyzer analyzer = new TelemetryAnalyzer();
 
-            SensorNetworkSimulator simulator = new SensorNetworkSimulator(analyzer);
+            SensorNetworkSimulator simulator = new SensorNetworkSimulator(analyzer::analyze);
 
             assertThat(simulator.isRunning()).isFalse();
 

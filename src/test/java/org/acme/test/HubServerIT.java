@@ -24,9 +24,20 @@ class HubServerIT implements WithAssertions {
     @BeforeEach
     void setUp() throws IOException {
         analyzer = new TelemetryAnalyzer();
-        simulator = new SensorNetworkSimulator(analyzer);
+        simulator = new SensorNetworkSimulator(analyzer::analyze);
         // Bind to ephemeral port 0
-        server = new HubServer(0, analyzer, simulator);
+        server =
+                new HubServer(
+                        0,
+                        analyzer::getRecentReadings,
+                        analyzer::getMovingAverage,
+                        analyzer::getPredictedNext,
+                        analyzer::getRecentHistory,
+                        analyzer::getActiveAlerts,
+                        simulator::isRunning,
+                        simulator::start,
+                        simulator::stop);
+        analyzer.addListener(server::onIngestionEvent);
         server.start();
         client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_3).build();
     }

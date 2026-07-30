@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -24,8 +28,14 @@ public final class HubServer {
     private static final Logger LOGGER = System.getLogger(HubServer.class.getName());
 
     private final int port;
-    private final TelemetryAnalyzer analyzer;
-    private final SensorNetworkSimulator simulator;
+    private final Supplier<List<SensorReading>> recentReadingsSupplier;
+    private final Function<String, Double> movingAverageCalculator;
+    private final Function<String, Double> predictionCalculator;
+    private final BiFunction<String, Integer, double[]> recentHistorySupplier;
+    private final Supplier<List<Alert>> activeAlertsSupplier;
+    private final BooleanSupplier simulatorRunningChecker;
+    private final Runnable simulatorStarter;
+    private final Runnable simulatorStopper;
     private HttpServer server;
     private final List<PrintWriter> sseClients = new CopyOnWriteArrayList<>();
 
@@ -58,30 +68,55 @@ public final class HubServer {
         }
     }
 
-    public HubServer(int port, TelemetryAnalyzer analyzer, SensorNetworkSimulator simulator) {
+    public HubServer(
+            int port,
+            Supplier<List<SensorReading>> recentReadingsSupplier,
+            Function<String, Double> movingAverageCalculator,
+            Function<String, Double> predictionCalculator,
+            BiFunction<String, Integer, double[]> recentHistorySupplier,
+            Supplier<List<Alert>> activeAlertsSupplier,
+            BooleanSupplier simulatorRunningChecker,
+            Runnable simulatorStarter,
+            Runnable simulatorStopper) {
         this.port = port;
-        this.analyzer = Objects.requireNonNull(analyzer, "Analyzer cannot be null");
-        this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
+        this.recentReadingsSupplier =
+                Objects.requireNonNull(
+                        recentReadingsSupplier, "recentReadingsSupplier cannot be null");
+        this.movingAverageCalculator =
+                Objects.requireNonNull(
+                        movingAverageCalculator, "movingAverageCalculator cannot be null");
+        this.predictionCalculator =
+                Objects.requireNonNull(predictionCalculator, "predictionCalculator cannot be null");
+        this.recentHistorySupplier =
+                Objects.requireNonNull(
+                        recentHistorySupplier, "recentHistorySupplier cannot be null");
+        this.activeAlertsSupplier =
+                Objects.requireNonNull(activeAlertsSupplier, "activeAlertsSupplier cannot be null");
+        this.simulatorRunningChecker =
+                Objects.requireNonNull(
+                        simulatorRunningChecker, "simulatorRunningChecker cannot be null");
+        this.simulatorStarter =
+                Objects.requireNonNull(simulatorStarter, "simulatorStarter cannot be null");
+        this.simulatorStopper =
+                Objects.requireNonNull(simulatorStopper, "simulatorStopper cannot be null");
+    }
 
-        // Register listener to push real-time events to SSE clients
-        this.analyzer.addListener(
-                result -> {
-                    String eventName;
-                    String htmlData;
+    public void onIngestionEvent(Result<SensorReading, Alert> result) {
+        String eventName;
+        String htmlData;
 
-                    switch (result) {
-                        case Result.Success<SensorReading, Alert>(var reading) -> {
-                            eventName = "reading";
-                            htmlData = renderReadingEvent(reading);
-                        }
-                        case Result.Failure<SensorReading, Alert>(var alert) -> {
-                            eventName = "alert";
-                            htmlData = renderAlertEvent(alert);
-                        }
-                    }
+        switch (result) {
+            case Result.Success<SensorReading, Alert>(var reading) -> {
+                eventName = "reading";
+                htmlData = renderReadingEvent(reading);
+            }
+            case Result.Failure<SensorReading, Alert>(var alert) -> {
+                eventName = "alert";
+                htmlData = renderAlertEvent(alert);
+            }
+        }
 
-                    broadcastSseEvent(eventName, htmlData);
-                });
+        broadcastSseEvent(eventName, htmlData);
     }
 
     public synchronized void start() throws IOException {
@@ -92,10 +127,18 @@ public final class HubServer {
         server = HttpServer.create(new InetSocketAddress(port), 0);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
 
-        server.createContext("/", new StaticFileHandler(analyzer, simulator));
+        server.createContext(
+                "/",
+                new StaticFileHandler(
+                        recentReadingsSupplier,
+                        movingAverageCalculator,
+                        predictionCalculator,
+                        recentHistorySupplier,
+                        activeAlertsSupplier,
+                        simulatorRunningChecker));
         server.createContext("/api/stream", new SseHandler(sseClients));
-        server.createContext("/api/simulator/start", new SimulatorStartHandler(simulator));
-        server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulator));
+        server.createContext("/api/simulator/start", new SimulatorStartHandler(simulatorStarter));
+        server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulatorStopper));
 
         server.start();
         LOGGER.log(
@@ -212,15 +255,15 @@ public final class HubServer {
 
     private String renderReadingEvent(SensorReading r) {
         var rowHtml = renderReadingRow(r, false);
-        var movingAvg = analyzer.getMovingAverage(r.sensorId());
+        var movingAvg = movingAverageCalculator.apply(r.sensorId());
         var avgVal =
                 Double.isNaN(movingAvg) || movingAvg == 0.0 ? "--" : "%.1f".formatted(movingAvg);
-        var predicted = analyzer.getPredictedNext(r.sensorId());
+        var predicted = predictionCalculator.apply(r.sensorId());
         var predVal =
                 Double.isNaN(predicted) || predicted == 0.0 ? "--" : "%.1f".formatted(predicted);
         var trendArrow = renderTrendArrow(r, predicted);
 
-        var historyPoints = analyzer.getRecentHistory(r.sensorId(), 15);
+        var historyPoints = recentHistorySupplier.apply(r.sensorId(), 15);
         var sparklineSvg = SvgSparkline.generate(historyPoints, getSparklineColor(r.type()));
 
         return READING_EVENT_TEMPLATE
@@ -235,18 +278,59 @@ public final class HubServer {
                 .trim();
     }
 
-    private static String renderAlertEvent(Alert a) {
+    private String renderCardOobUpdates(SensorReading r) {
+        var movingAvg = movingAverageCalculator.apply(r.sensorId());
+        var avgVal =
+                Double.isNaN(movingAvg) || movingAvg == 0.0 ? "--" : "%.1f".formatted(movingAvg);
+        var predicted = predictionCalculator.apply(r.sensorId());
+        var predVal =
+                Double.isNaN(predicted) || predicted == 0.0 ? "--" : "%.1f".formatted(predicted);
+        var trendArrow = renderTrendArrow(r, predicted);
+
+        var historyPoints = recentHistorySupplier.apply(r.sensorId(), 15);
+        var sparklineSvg = SvgSparkline.generate(historyPoints, getSparklineColor(r.type()));
+
+        return """
+                <div id="val-%s" hx-swap-oob="innerHTML">%.1f</div>
+                <span id="avg-%s" hx-swap-oob="innerHTML">%s</span>
+                <span id="pred-%s" hx-swap-oob="innerHTML">%s</span>
+                <div id="trend-%s" hx-swap-oob="innerHTML">%s</div>
+                <div id="chart-%s" hx-swap-oob="innerHTML">%s</div>
+                """
+                .formatted(
+                        r.sensorId(),
+                        r.value(),
+                        r.sensorId(),
+                        avgVal,
+                        r.sensorId(),
+                        predVal,
+                        r.sensorId(),
+                        trendArrow,
+                        r.sensorId(),
+                        sparklineSvg)
+                .trim();
+    }
+
+    private String renderAlertEvent(Alert a) {
         var cardHtml = renderAlertCard(a);
         var placeholderReading =
                 new SensorReading(
                         a.sensorId(), a.type(), extractValueFromAlert(a.message()), a.timestamp());
         var rowHtml = renderReadingRow(placeholderReading, true);
+        var oobUpdates = renderCardOobUpdates(placeholderReading);
 
         return ALERT_EVENT_TEMPLATE
-                .get()
-                .replace("${alert_card}", cardHtml)
-                .replace("${reading_row}", rowHtml)
-                .trim();
+                        .get()
+                        .replace("${alert_card}", cardHtml)
+                        .replace(
+                                "${reading_row}",
+                                "<tbody hx-swap-oob=\"afterbegin:#log-body\">"
+                                        + rowHtml
+                                        + "</tbody>")
+                        .trim()
+                + "\n"
+                + oobUpdates
+                + "\n<div id=\"no-alerts-placeholder\" hx-swap-oob=\"outerHTML\"></div>";
     }
 
     private static double extractValueFromAlert(String message) {
@@ -298,12 +382,38 @@ public final class HubServer {
     // --- HTTP Handlers ---
 
     private static class StaticFileHandler implements HttpHandler {
-        private final TelemetryAnalyzer analyzer;
-        private final SensorNetworkSimulator simulator;
+        private final Supplier<List<SensorReading>> recentReadingsSupplier;
+        private final Function<String, Double> movingAverageCalculator;
+        private final Function<String, Double> predictionCalculator;
+        private final BiFunction<String, Integer, double[]> recentHistorySupplier;
+        private final Supplier<List<Alert>> activeAlertsSupplier;
+        private final BooleanSupplier simulatorRunningChecker;
 
-        public StaticFileHandler(TelemetryAnalyzer analyzer, SensorNetworkSimulator simulator) {
-            this.analyzer = Objects.requireNonNull(analyzer, "Analyzer cannot be null");
-            this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
+        public StaticFileHandler(
+                Supplier<List<SensorReading>> recentReadingsSupplier,
+                Function<String, Double> movingAverageCalculator,
+                Function<String, Double> predictionCalculator,
+                BiFunction<String, Integer, double[]> recentHistorySupplier,
+                Supplier<List<Alert>> activeAlertsSupplier,
+                BooleanSupplier simulatorRunningChecker) {
+            this.recentReadingsSupplier =
+                    Objects.requireNonNull(
+                            recentReadingsSupplier, "recentReadingsSupplier cannot be null");
+            this.movingAverageCalculator =
+                    Objects.requireNonNull(
+                            movingAverageCalculator, "movingAverageCalculator cannot be null");
+            this.predictionCalculator =
+                    Objects.requireNonNull(
+                            predictionCalculator, "predictionCalculator cannot be null");
+            this.recentHistorySupplier =
+                    Objects.requireNonNull(
+                            recentHistorySupplier, "recentHistorySupplier cannot be null");
+            this.activeAlertsSupplier =
+                    Objects.requireNonNull(
+                            activeAlertsSupplier, "activeAlertsSupplier cannot be null");
+            this.simulatorRunningChecker =
+                    Objects.requireNonNull(
+                            simulatorRunningChecker, "simulatorRunningChecker cannot be null");
         }
 
         @Override
@@ -328,7 +438,7 @@ public final class HubServer {
                     var rawHtml = new String(is.readAllBytes(), StandardCharsets.UTF_8);
 
                     // Render current state dynamically
-                    var active = simulator.isRunning();
+                    var active = simulatorRunningChecker.getAsBoolean();
                     var renderedHtml =
                             rawHtml.replace("${status_badge}", renderStatusBadge(active))
                                     .replace("${controls_panel}", renderControlsPanel(active))
@@ -438,7 +548,7 @@ public final class HubServer {
         }
 
         private String formatVal(String sensorId) {
-            var readings = analyzer.getRecentReadings();
+            var readings = recentReadingsSupplier.get();
             return readings.stream()
                     .filter(r -> r.sensorId().equals(sensorId))
                     .findFirst()
@@ -447,17 +557,17 @@ public final class HubServer {
         }
 
         private String formatAvg(String sensorId) {
-            var avg = analyzer.getMovingAverage(sensorId);
+            var avg = movingAverageCalculator.apply(sensorId);
             return Double.isNaN(avg) || avg == 0.0 ? "--" : "%.1f".formatted(avg);
         }
 
         private String formatPred(String sensorId) {
-            var pred = analyzer.getPredictedNext(sensorId);
+            var pred = predictionCalculator.apply(sensorId);
             return Double.isNaN(pred) || pred == 0.0 ? "--" : "%.1f".formatted(pred);
         }
 
         private String formatTrend(String sensorId) {
-            var readings = analyzer.getRecentReadings();
+            var readings = recentReadingsSupplier.get();
             var latest =
                     readings.stream()
                             .filter(r -> r.sensorId().equals(sensorId))
@@ -466,17 +576,17 @@ public final class HubServer {
             if (latest == null) {
                 return "<span class=\"text-xl font-bold text-gray-400\">→</span>";
             }
-            var pred = analyzer.getPredictedNext(sensorId);
+            var pred = predictionCalculator.apply(sensorId);
             return renderTrendArrow(latest, pred);
         }
 
         private String formatSparkline(String sensorId, SensorType type) {
-            var historyPoints = analyzer.getRecentHistory(sensorId, 15);
+            var historyPoints = recentHistorySupplier.apply(sensorId, 15);
             return SvgSparkline.generate(historyPoints, getSparklineColor(type));
         }
 
         private String renderLogTableBody() {
-            var readings = analyzer.getRecentReadings();
+            var readings = recentReadingsSupplier.get();
             if (readings.isEmpty()) {
                 return "<tr><td colspan=\"4\" class=\"text-center text-gray-500 py-6\">Waiting for data stream...</td></tr>";
             }
@@ -494,7 +604,7 @@ public final class HubServer {
         }
 
         private String renderAlertsList() {
-            var alerts = analyzer.getActiveAlerts();
+            var alerts = activeAlertsSupplier.get();
             if (alerts.isEmpty()) {
                 return "<div class=\"text-gray-400 text-sm text-center py-8\" id=\"no-alerts-placeholder\">All systems nominal. No anomalies detected.</div>";
             }
@@ -540,10 +650,11 @@ public final class HubServer {
     }
 
     private static class SimulatorStartHandler implements HttpHandler {
-        private final SensorNetworkSimulator simulator;
+        private final Runnable simulatorStarter;
 
-        public SimulatorStartHandler(SensorNetworkSimulator simulator) {
-            this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
+        public SimulatorStartHandler(Runnable simulatorStarter) {
+            this.simulatorStarter =
+                    Objects.requireNonNull(simulatorStarter, "Simulator starter cannot be null");
         }
 
         @Override
@@ -553,7 +664,7 @@ public final class HubServer {
                 return;
             }
 
-            simulator.start();
+            simulatorStarter.run();
 
             // Return updated control panel fragment, plus the status badge OOB update
             var response = renderControlsPanel(true) + "\n" + renderStatusBadge(true);
@@ -568,10 +679,11 @@ public final class HubServer {
     }
 
     private static class SimulatorStopHandler implements HttpHandler {
-        private final SensorNetworkSimulator simulator;
+        private final Runnable simulatorStopper;
 
-        public SimulatorStopHandler(SensorNetworkSimulator simulator) {
-            this.simulator = Objects.requireNonNull(simulator, "Simulator cannot be null");
+        public SimulatorStopHandler(Runnable simulatorStopper) {
+            this.simulatorStopper =
+                    Objects.requireNonNull(simulatorStopper, "Simulator stopper cannot be null");
         }
 
         @Override
@@ -581,7 +693,7 @@ public final class HubServer {
                 return;
             }
 
-            simulator.stop();
+            simulatorStopper.run();
 
             // Return updated control panel fragment, plus the status badge OOB update
             var response = renderControlsPanel(false) + "\n" + renderStatusBadge(false);
