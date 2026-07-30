@@ -50,12 +50,32 @@ public final class JdbcTelemetryRepository {
                 );
                 """;
 
+        var idxReadingsSensorTime =
+                "CREATE INDEX IF NOT EXISTS idx_readings_sensor_time ON sensor_readings(sensor_id, recorded_timestamp);";
+        var idxReadingsTime =
+                "CREATE INDEX IF NOT EXISTS idx_readings_time ON sensor_readings(recorded_timestamp);";
+        var idxAlertsTime =
+                "CREATE INDEX IF NOT EXISTS idx_alerts_time ON alert_history(recorded_timestamp);";
+
         try (var conn = DriverManager.getConnection(jdbcUrl);
                 var stmt = conn.createStatement()) {
+            // Apply SQLite performance pragmas for concurrent Virtual Thread writes
+            if (jdbcUrl.startsWith("jdbc:sqlite:")) {
+                stmt.execute("PRAGMA journal_mode = WAL;");
+                stmt.execute("PRAGMA synchronous = NORMAL;");
+                stmt.execute("PRAGMA busy_timeout = 5000;");
+                stmt.execute("PRAGMA cache_size = -2000;");
+            }
+
             stmt.executeUpdate(ddlHazardState);
             stmt.executeUpdate(ddlSensorReadings);
             stmt.executeUpdate(ddlAlertHistory);
-            LOGGER.log(Level.INFO, "Initialized JDBC telemetry tables at {0}", jdbcUrl);
+
+            stmt.executeUpdate(idxReadingsSensorTime);
+            stmt.executeUpdate(idxReadingsTime);
+            stmt.executeUpdate(idxAlertsTime);
+
+            LOGGER.log(Level.INFO, "Initialized optimized JDBC telemetry schema at {0}", jdbcUrl);
         } catch (SQLException e) {
             LOGGER.log(
                     Level.WARNING,
