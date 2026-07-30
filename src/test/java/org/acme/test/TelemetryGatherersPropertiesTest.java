@@ -1,6 +1,7 @@
 package org.acme.test;
 
 import java.util.List;
+import java.util.stream.Stream;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.DoubleRange;
@@ -17,7 +18,7 @@ class TelemetryGatherersPropertiesTest implements WithAssertions {
             @ForAll @IntRange(min = 1, max = 50) int windowSize,
             @ForAll @IntRange(min = 1, max = 100) int size) {
 
-        var inputs = java.util.stream.Stream.generate(() -> value).limit(size).toList();
+        var inputs = Stream.generate(() -> value).limit(size).toList();
 
         var averages =
                 inputs.stream().gather(TelemetryGatherers.movingAverage(windowSize)).toList();

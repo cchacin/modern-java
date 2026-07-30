@@ -7,7 +7,10 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import org.acme.Alert;
+import org.acme.FaultInjectorHandler;
+import org.acme.FaultType;
 import org.acme.SensorReading;
 import org.acme.SensorType;
 import org.acme.SimulatorStartHandler;
@@ -382,7 +385,7 @@ class HandlersTest {
         @Test
         void shouldRejectNonPostRequests() throws Exception {
             var injected = new AtomicBoolean(false);
-            var handler = new org.acme.FaultInjectorHandler(type -> injected.set(true));
+            var handler = new FaultInjectorHandler(type -> injected.set(true));
             var exchange = new FakeHttpExchange("GET", "/api/fault/inject?type=TEMP_SPIKE");
 
             handler.handle(exchange);
@@ -393,15 +396,14 @@ class HandlersTest {
 
         @Test
         void shouldInjectFaultAndReturnHtmlResponse() throws Exception {
-            var injectedType =
-                    new java.util.concurrent.atomic.AtomicReference<org.acme.FaultType>();
-            var handler = new org.acme.FaultInjectorHandler(injectedType::set);
+            var injectedType = new AtomicReference<FaultType>();
+            var handler = new FaultInjectorHandler(injectedType::set);
             var exchange = new FakeHttpExchange("POST", "/api/fault/inject?type=TEMP_SPIKE");
 
             handler.handle(exchange);
 
             assertThat(exchange.getResponseCode()).isEqualTo(200);
-            assertThat(injectedType.get()).isEqualTo(org.acme.FaultType.TEMP_SPIKE);
+            assertThat(injectedType.get()).isEqualTo(FaultType.TEMP_SPIKE);
             assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
                     .isEqualTo("text/html; charset=utf-8");
             assertThat(exchange.getResponseString()).contains("Fault injected: TEMP_SPIKE");

@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -29,7 +30,8 @@ public final class TelemetryAnalyzer {
     private final List<Consumer<Result<SensorReading, Alert>>> listeners =
             new CopyOnWriteArrayList<>();
 
-    private final Map<HazardType, Instant> lastEmittedHazards = new ConcurrentHashMap<>();
+    private final Function<HazardType, Optional<Instant>> hazardLastEmittedReader;
+    private final BiConsumer<HazardType, Instant> hazardLastEmittedWriter;
     private static final Duration HAZARD_COOLDOWN = Duration.ofSeconds(10);
 
     private final BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector;
@@ -42,9 +44,38 @@ public final class TelemetryAnalyzer {
     public TelemetryAnalyzer(
             BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector,
             Function<double[], Double> predictor) {
+        this(anomalyDetector, predictor, new ConcurrentHashMap<>());
+    }
+
+    public TelemetryAnalyzer(
+            BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector,
+            Function<double[], Double> predictor,
+            Map<HazardType, Instant> hazardStorageMap) {
+        this(
+                anomalyDetector,
+                predictor,
+                type ->
+                        Optional.ofNullable(
+                                Objects.requireNonNull(
+                                                hazardStorageMap, "hazardStorageMap cannot be null")
+                                        .get(type)),
+                hazardStorageMap::put);
+    }
+
+    public TelemetryAnalyzer(
+            BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector,
+            Function<double[], Double> predictor,
+            Function<HazardType, Optional<Instant>> hazardLastEmittedReader,
+            BiConsumer<HazardType, Instant> hazardLastEmittedWriter) {
         this.anomalyDetector =
                 Objects.requireNonNull(anomalyDetector, "anomalyDetector cannot be null");
         this.predictor = Objects.requireNonNull(predictor, "predictor cannot be null");
+        this.hazardLastEmittedReader =
+                Objects.requireNonNull(
+                        hazardLastEmittedReader, "hazardLastEmittedReader cannot be null");
+        this.hazardLastEmittedWriter =
+                Objects.requireNonNull(
+                        hazardLastEmittedWriter, "hazardLastEmittedWriter cannot be null");
     }
 
     /**
@@ -85,12 +116,12 @@ public final class TelemetryAnalyzer {
 
         if (hazardOpt.isPresent()) {
             var hazard = hazardOpt.get();
-            var lastEmitted = lastEmittedHazards.get(hazard.type());
+            var lastEmittedOpt = hazardLastEmittedReader.apply(hazard.type());
             var now = hazard.timestamp();
 
-            if (lastEmitted == null
-                    || Duration.between(lastEmitted, now).compareTo(HAZARD_COOLDOWN) > 0) {
-                lastEmittedHazards.put(hazard.type(), now);
+            if (lastEmittedOpt.isEmpty()
+                    || Duration.between(lastEmittedOpt.get(), now).compareTo(HAZARD_COOLDOWN) > 0) {
+                hazardLastEmittedWriter.accept(hazard.type(), now);
                 LOGGER.log(
                         Level.WARNING,
                         "COMPOUND HAZARD DETECTED: {0} ({1})",

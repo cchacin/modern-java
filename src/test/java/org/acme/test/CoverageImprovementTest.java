@@ -3,6 +3,7 @@ package org.acme.test;
 import java.time.Instant;
 import org.acme.Alert;
 import org.acme.AnomalyDetector;
+import org.acme.FaultType;
 import org.acme.Result;
 import org.acme.SensorDevice;
 import org.acme.SensorReading;
@@ -154,19 +155,19 @@ class CoverageImprovementTest implements WithAssertions {
             var device = new SensorDevice("temp-1", SensorType.TEMPERATURE, 1000, 20.0, 1.0, 0.0);
             assertThat(device.getType()).isEqualTo(SensorType.TEMPERATURE);
 
-            device.injectFault(org.acme.FaultType.TEMP_SPIKE);
+            device.injectFault(FaultType.TEMP_SPIKE);
             var spike = device.generateReading();
             assertThat(spike.value()).isEqualTo(45.0);
 
-            device.injectFault(org.acme.FaultType.POWER_SURGE);
+            device.injectFault(FaultType.POWER_SURGE);
             var surge = device.generateReading();
             assertThat(surge.value()).isEqualTo(3600.0);
 
-            device.injectFault(org.acme.FaultType.POOR_AQI);
+            device.injectFault(FaultType.POOR_AQI);
             var aqi = device.generateReading();
             assertThat(aqi.value()).isEqualTo(150.0);
 
-            device.injectFault(org.acme.FaultType.CRASH);
+            device.injectFault(FaultType.CRASH);
             var crash = device.generateReading();
             assertThat(crash.value()).isEqualTo(-999.0);
         }

@@ -5,8 +5,11 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Instant;
 import org.acme.HubServer;
 import org.acme.SensorNetworkSimulator;
+import org.acme.SensorReading;
+import org.acme.SensorType;
 import org.acme.TelemetryAnalyzer;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.AfterEach;
@@ -57,11 +60,8 @@ class HubServerIT implements WithAssertions {
             // StaticFileHandler
             simulator.start();
             analyzer.analyze(
-                    new org.acme.SensorReading(
-                            "living-room-temp",
-                            org.acme.SensorType.TEMPERATURE,
-                            45.0,
-                            java.time.Instant.now()));
+                    new SensorReading(
+                            "living-room-temp", SensorType.TEMPERATURE, 45.0, Instant.now()));
             Thread.sleep(1200); // Allow simulator background tasks to run
 
             var uri = URI.create("http://localhost:" + server.getPort() + "/");

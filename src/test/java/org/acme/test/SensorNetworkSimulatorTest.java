@@ -1,7 +1,12 @@
 package org.acme.test;
 
 import java.time.Duration;
+import java.util.List;
+import org.acme.FaultType;
+import org.acme.SensorDevice;
 import org.acme.SensorNetworkSimulator;
+import org.acme.SensorReading;
+import org.acme.SensorType;
 import org.acme.TelemetryAnalyzer;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
@@ -59,16 +64,14 @@ class SensorNetworkSimulatorTest implements WithAssertions {
         void shouldHandleDeviceExceptionsGracefully() {
             var analyzer = new TelemetryAnalyzer();
             var failingDevice =
-                    new org.acme.SensorDevice(
-                            "failing-device", org.acme.SensorType.TEMPERATURE, 50, 20.0, 0.5, 0.0) {
+                    new SensorDevice("failing-device", SensorType.TEMPERATURE, 50, 20.0, 0.5, 0.0) {
                         @Override
-                        public org.acme.SensorReading generateReading() {
+                        public SensorReading generateReading() {
                             throw new RuntimeException("Simulated device failure");
                         }
                     };
 
-            var simulator =
-                    new SensorNetworkSimulator(analyzer::analyze, java.util.List.of(failingDevice));
+            var simulator = new SensorNetworkSimulator(analyzer::analyze, List.of(failingDevice));
 
             assertThat(simulator.isRunning()).isFalse();
             simulator.start();
@@ -109,11 +112,11 @@ class SensorNetworkSimulatorTest implements WithAssertions {
             var analyzer = new TelemetryAnalyzer();
             var simulator = new SensorNetworkSimulator(analyzer::analyze);
 
-            simulator.injectFault(org.acme.FaultType.FIRE_HAZARD);
-            simulator.injectFault(org.acme.FaultType.POWER_SURGE);
-            simulator.injectFault(org.acme.FaultType.POOR_AQI);
+            simulator.injectFault(FaultType.FIRE_HAZARD);
+            simulator.injectFault(FaultType.POWER_SURGE);
+            simulator.injectFault(FaultType.POOR_AQI);
             simulator.injectFault(null);
-            simulator.injectFault(org.acme.FaultType.NONE);
+            simulator.injectFault(FaultType.NONE);
 
             assertThat(analyzer.getRecentReadings()).isNotEmpty();
         }

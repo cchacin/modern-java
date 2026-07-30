@@ -2,13 +2,16 @@ package org.acme.test;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.acme.Alert;
 import org.acme.AnomalyDetector;
+import org.acme.HazardType;
 import org.acme.Result;
 import org.acme.SensorReading;
 import org.acme.SensorType;
 import org.acme.TelemetryAnalyzer;
+import org.acme.VectorPredictor;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -161,6 +164,45 @@ class TelemetryAnalyzerTest implements WithAssertions {
             assertThat(analyzer.getActiveAlerts()).hasSize(1);
             assertThat(analyzer.getActiveAlerts().get(0).message())
                     .contains("CRITICAL: Combined high temp");
+        }
+
+        @Test
+        void shouldSupportDecoupledHazardStorageConstructors() {
+            var customStorageMap = new ConcurrentHashMap<HazardType, Instant>();
+            var analyzerWithMap =
+                    new TelemetryAnalyzer(
+                            AnomalyDetector::detect,
+                            VectorPredictor::predictNextValue,
+                            customStorageMap);
+
+            var now = Instant.now();
+            analyzerWithMap.analyze(new SensorReading("t1", SensorType.TEMPERATURE, 39.0, now));
+            analyzerWithMap.analyze(
+                    new SensorReading("p1", SensorType.POWER_CONSUMPTION, 2800.0, now));
+            analyzerWithMap.analyze(new SensorReading("a1", SensorType.AIR_QUALITY, 80.0, now));
+
+            assertThat(customStorageMap).containsKey(HazardType.ELECTRICAL_FIRE_RISK);
+
+            var readerCalled = new AtomicBoolean(false);
+            var writerCalled = new AtomicBoolean(false);
+
+            var analyzerFunctional =
+                    new TelemetryAnalyzer(
+                            AnomalyDetector::detect,
+                            VectorPredictor::predictNextValue,
+                            type -> {
+                                readerCalled.set(true);
+                                return Optional.empty();
+                            },
+                            (type, timestamp) -> writerCalled.set(true));
+
+            analyzerFunctional.analyze(new SensorReading("t1", SensorType.TEMPERATURE, 39.0, now));
+            analyzerFunctional.analyze(
+                    new SensorReading("p1", SensorType.POWER_CONSUMPTION, 2800.0, now));
+            analyzerFunctional.analyze(new SensorReading("a1", SensorType.AIR_QUALITY, 80.0, now));
+
+            assertThat(readerCalled.get()).isTrue();
+            assertThat(writerCalled.get()).isTrue();
         }
     }
 }
