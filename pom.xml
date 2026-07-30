@@ -130,6 +130,23 @@
                 </configuration>
             </plugin>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jlink-plugin</artifactId>
+                <version>3.3.0</version>
+                <configuration>
+                    <classifier>jlink</classifier>
+                    <noHeaderFiles>true</noHeaderFiles>
+                    <noManPages>true</noManPages>
+                    <stripDebug>true</stripDebug>
+                    <launcher>smarthub=org.acme/org.acme.App</launcher>
+                    <addOptions>
+                        <addOption>-Xmx256m</addOption>
+                        <addOption>--enable-preview</addOption>
+                        <addOption>--add-modules=jdk.incubator.vector</addOption>
+                    </addOptions>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>com.github.johnpoth</groupId>
                 <artifactId>jshell-maven-plugin</artifactId>
                 <version>1.4</version>

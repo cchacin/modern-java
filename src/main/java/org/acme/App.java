@@ -15,7 +15,15 @@ public final class App {
         var port = 8080;
         if (args.length > 0) {
             try {
-                port = Integer.parseInt(args[0]);
+                var parsedPort = Integer.parseInt(args[0]);
+                if (parsedPort > 0 && parsedPort <= 65535) {
+                    port = parsedPort;
+                } else {
+                    LOGGER.log(
+                            Level.WARNING,
+                            "Port number out of range: ''{0}''. Using default port 8080.",
+                            args[0]);
+                }
             } catch (NumberFormatException e) {
                 LOGGER.log(
                         Level.WARNING,
