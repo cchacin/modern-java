@@ -323,5 +323,61 @@ class HubServerIT implements WithAssertions {
             assertThat(response.body()).contains("esp32-bedroom-temp");
             assertThat(response.body()).contains("TEMPERATURE");
         }
+
+        @Test
+        void shouldServeSensorHistoryModalAndCsvExportEndpoints() throws Exception {
+            var port = server.getPort();
+
+            // 1. GET /api/sensor/history?id=living-room-temp
+            var historyRes =
+                    client.send(
+                            HttpRequest.newBuilder()
+                                    .uri(
+                                            URI.create(
+                                                    "http://localhost:"
+                                                            + port
+                                                            + "/api/sensor/history?id=living-room-temp"))
+                                    .GET()
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            assertThat(historyRes.statusCode()).isEqualTo(200);
+            assertThat(historyRes.body()).contains("history-modal");
+            assertThat(historyRes.body()).contains("living-room-temp");
+
+            // 2. GET /api/modal/close
+            var closeRes =
+                    client.send(
+                            HttpRequest.newBuilder()
+                                    .uri(
+                                            URI.create(
+                                                    "http://localhost:"
+                                                            + port
+                                                            + "/api/modal/close"))
+                                    .GET()
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            assertThat(closeRes.statusCode()).isEqualTo(200);
+            assertThat(closeRes.body()).isEmpty();
+
+            // 3. GET /api/export/csv?id=living-room-temp
+            var csvRes =
+                    client.send(
+                            HttpRequest.newBuilder()
+                                    .uri(
+                                            URI.create(
+                                                    "http://localhost:"
+                                                            + port
+                                                            + "/api/export/csv?id=living-room-temp"))
+                                    .GET()
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            assertThat(csvRes.statusCode()).isEqualTo(200);
+            assertThat(csvRes.headers().firstValue("Content-Type"))
+                    .isPresent()
+                    .get()
+                    .asString()
+                    .contains("text/csv");
+            assertThat(csvRes.body()).contains("timestamp,sensor_id,type,value");
+        }
     }
 }

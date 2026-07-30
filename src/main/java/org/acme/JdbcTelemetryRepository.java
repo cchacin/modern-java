@@ -201,9 +201,50 @@ public final class JdbcTelemetryRepository {
                 }
             }
         } catch (SQLException e) {
-            LOGGER.log(Level.WARNING, "Error querying recent sensor readings: {0}", e.getMessage());
+            LOGGER.log(
+                    Level.WARNING,
+                    "Error querying recent sensor readings from DB: {0}",
+                    e.getMessage());
         }
         return list;
+    }
+
+    public List<SensorReading> getRecentReadingsForSensorFromDb(String sensorId, int limit) {
+        if (sensorId == null || sensorId.isBlank()) {
+            return List.of();
+        }
+        var list = new ArrayList<SensorReading>();
+        var query =
+                """
+                SELECT sensor_id, sensor_type, reading_value, recorded_timestamp
+                FROM sensor_readings WHERE sensor_id = ? ORDER BY id DESC LIMIT ?
+                """;
+        try (var conn = DriverManager.getConnection(jdbcUrl);
+                var stmt = conn.prepareStatement(query)) {
+            stmt.setString(1, sensorId);
+            stmt.setInt(2, limit);
+            try (var rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    var sId = rs.getString(1);
+                    var typeStr = rs.getString(2);
+                    var val = rs.getDouble(3);
+                    var timestampStr = rs.getString(4);
+                    list.add(
+                            new SensorReading(
+                                    sId,
+                                    SensorType.valueOf(typeStr),
+                                    val,
+                                    Instant.parse(timestampStr)));
+                }
+            }
+        } catch (SQLException e) {
+            LOGGER.log(
+                    Level.WARNING,
+                    "Error querying recent sensor readings for {0}: {1}",
+                    sensorId,
+                    e.getMessage());
+        }
+        return list.reversed();
     }
 
     public List<Alert> getRecentAlertsFromDb(int limit) {

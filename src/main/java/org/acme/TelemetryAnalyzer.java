@@ -257,6 +257,17 @@ public final class TelemetryAnalyzer {
         return List.copyOf(recentReadings);
     }
 
+    public List<SensorReading> getRecentReadingsForSensor(String sensorId, int limit) {
+        if (sensorId == null || sensorId.isBlank()) {
+            return List.of();
+        }
+        var filtered = recentReadings.stream().filter(r -> sensorId.equals(r.sensorId())).toList();
+        if (filtered.size() <= limit) {
+            return filtered;
+        }
+        return filtered.subList(filtered.size() - limit, filtered.size());
+    }
+
     public List<Alert> getActiveAlerts() {
         return List.copyOf(activeAlerts);
     }

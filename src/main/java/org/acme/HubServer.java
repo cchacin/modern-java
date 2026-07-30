@@ -215,6 +215,21 @@ public final class HubServer {
         server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulatorStopper));
         server.createContext("/api/fault/inject", new FaultInjectorHandler(faultInjector));
         server.createContext("/api/telemetry", new TelemetryIngestionHandler(telemetryIngestor));
+        server.createContext(
+                "/api/sensor/history",
+                new SensorHistoryHandler(
+                        (id, limit) ->
+                                recentReadingsSupplier.get().stream()
+                                        .filter(r -> id.equals(r.sensorId()))
+                                        .toList()));
+        server.createContext("/api/modal/close", new ModalCloseHandler());
+        server.createContext(
+                "/api/export/csv",
+                new CsvExportHandler(
+                        (id, limit) ->
+                                recentReadingsSupplier.get().stream()
+                                        .filter(r -> id.equals(r.sensorId()))
+                                        .toList()));
 
         server.start();
         LOGGER.log(

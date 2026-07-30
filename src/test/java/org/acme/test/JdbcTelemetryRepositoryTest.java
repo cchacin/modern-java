@@ -37,6 +37,13 @@ class JdbcTelemetryRepositoryTest implements WithAssertions {
             assertThat(recentReadings).hasSize(2);
             assertThat(recentReadings.get(0).sensorId()).isEqualTo("power-1");
             assertThat(recentReadings.get(1).sensorId()).isEqualTo("temp-1");
+
+            var tempReadings = repository.getRecentReadingsForSensorFromDb("temp-1", 10);
+            assertThat(tempReadings).hasSize(1);
+            assertThat(tempReadings.get(0).sensorId()).isEqualTo("temp-1");
+
+            assertThat(repository.getRecentReadingsForSensorFromDb(null, 5)).isEmpty();
+            assertThat(repository.getRecentReadingsForSensorFromDb("", 5)).isEmpty();
         }
 
         @Test

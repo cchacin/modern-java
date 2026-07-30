@@ -552,4 +552,90 @@ class HandlersTest implements WithAssertions {
             assertThat(ingested.get()).isNull();
         }
     }
+
+    @Nested
+    class SensorHistoryHandlerTests {
+        @Test
+        void shouldRejectNonGetRequests() throws Exception {
+            var handler = new org.acme.SensorHistoryHandler((id, limit) -> List.of());
+            var exchange = new FakeHttpExchange("POST", "/api/sensor/history");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+        }
+
+        @Test
+        void shouldRenderModalHtmlForSensorHistory() throws Exception {
+            var reading = new SensorReading("temp-1", SensorType.TEMPERATURE, 25.5, Instant.now());
+            var handler = new org.acme.SensorHistoryHandler((id, limit) -> List.of(reading));
+            var exchange = new FakeHttpExchange("GET", "/api/sensor/history?id=temp-1");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+            var response = exchange.getResponseString();
+            assertThat(response).contains("history-modal");
+            assertThat(response).contains("temp-1");
+            assertThat(response).contains("25.5");
+        }
+    }
+
+    @Nested
+    class ModalCloseHandlerTests {
+        @Test
+        void shouldRejectNonGetRequests() throws Exception {
+            var handler = new org.acme.ModalCloseHandler();
+            var exchange = new FakeHttpExchange("POST", "/api/modal/close");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+        }
+
+        @Test
+        void shouldReturn200EmptyBodyForClose() throws Exception {
+            var handler = new org.acme.ModalCloseHandler();
+            var exchange = new FakeHttpExchange("GET", "/api/modal/close");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseString()).isEmpty();
+        }
+    }
+
+    @Nested
+    class CsvExportHandlerTests {
+        @Test
+        void shouldRejectNonGetRequests() throws Exception {
+            var handler = new org.acme.CsvExportHandler((id, limit) -> List.of());
+            var exchange = new FakeHttpExchange("POST", "/api/export/csv");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+        }
+
+        @Test
+        void shouldExportTelemetryHistoryAsCsv() throws Exception {
+            var now = Instant.now();
+            var reading = new SensorReading("temp-1", SensorType.TEMPERATURE, 25.5, now);
+            var handler = new org.acme.CsvExportHandler((id, limit) -> List.of(reading));
+            var exchange = new FakeHttpExchange("GET", "/api/export/csv?id=temp-1");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/csv; charset=utf-8");
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Disposition"))
+                    .contains("temp-1-telemetry.csv");
+            var csv = exchange.getResponseString();
+            assertThat(csv).contains("timestamp,sensor_id,type,value");
+            assertThat(csv).contains("temp-1,TEMPERATURE,25.50");
+        }
+    }
 }

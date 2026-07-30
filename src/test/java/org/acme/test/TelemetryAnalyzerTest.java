@@ -220,5 +220,24 @@ class TelemetryAnalyzerTest implements WithAssertions {
             assertThat(result).isInstanceOf(Result.Failure.class);
             assertThat(analyzer.getActiveAlerts()).contains(alert);
         }
+
+        @Test
+        void shouldFilterReadingsForSpecificSensor() {
+            var analyzer = new TelemetryAnalyzer();
+            var now = Instant.now();
+            analyzer.analyze(new SensorReading("s1", SensorType.TEMPERATURE, 20.0, now));
+            analyzer.analyze(new SensorReading("s2", SensorType.HUMIDITY, 50.0, now));
+            analyzer.analyze(new SensorReading("s1", SensorType.TEMPERATURE, 21.0, now));
+
+            var s1Readings = analyzer.getRecentReadingsForSensor("s1", 1);
+            assertThat(s1Readings).hasSize(1);
+            assertThat(s1Readings.get(0).value()).isEqualTo(21.0);
+
+            var s1AllReadings = analyzer.getRecentReadingsForSensor("s1", 10);
+            assertThat(s1AllReadings).hasSize(2);
+
+            assertThat(analyzer.getRecentReadingsForSensor(null, 5)).isEmpty();
+            assertThat(analyzer.getRecentReadingsForSensor("", 5)).isEmpty();
+        }
     }
 }

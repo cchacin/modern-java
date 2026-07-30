@@ -59,9 +59,14 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 <!-- Living Room Temp Card -->
                 <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-orange-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between text-gray-400 text-sm font-medium">
-                        <span class="font-semibold text-gray-200">Living Room Temp</span>
-                        <span class="font-mono text-orange-400">°C</span>
+                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-gray-200">Living Room Temp</span>
+                            <span class="font-mono text-orange-400">°C</span>
+                        </div>
+                        <button hx-get="/api/sensor/history?id=living-room-temp" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
+                            📊 1H Trends
+                        </button>
                     </div>
                     <div class="flex items-baseline justify-between">
                         <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-living-room-temp">${val_living_room_temp}</div>
@@ -84,9 +89,14 @@
 
                 <!-- Kitchen Temp Card -->
                 <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-orange-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between text-gray-400 text-sm font-medium">
-                        <span class="font-semibold text-gray-200">Kitchen Temp</span>
-                        <span class="font-mono text-orange-400">°C</span>
+                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-gray-200">Kitchen Temp</span>
+                            <span class="font-mono text-orange-400">°C</span>
+                        </div>
+                        <button hx-get="/api/sensor/history?id=kitchen-temp" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
+                            📊 1H Trends
+                        </button>
                     </div>
                     <div class="flex items-baseline justify-between">
                         <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-kitchen-temp">${val_kitchen_temp}</div>
@@ -109,9 +119,14 @@
 
                 <!-- Bathroom Humidity Card -->
                 <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-blue-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between text-gray-400 text-sm font-medium">
-                        <span class="font-semibold text-gray-200">Bathroom Humidity</span>
-                        <span class="font-mono text-blue-400">%</span>
+                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-gray-200">Bathroom Humidity</span>
+                            <span class="font-mono text-blue-400">%</span>
+                        </div>
+                        <button hx-get="/api/sensor/history?id=bathroom-humidity" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
+                            📊 1H Trends
+                        </button>
                     </div>
                     <div class="flex items-baseline justify-between">
                         <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-bathroom-humidity">${val_bathroom_humidity}</div>
@@ -134,9 +149,14 @@
 
                 <!-- Power Meter Card -->
                 <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-yellow-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between text-gray-400 text-sm font-medium">
-                        <span class="font-semibold text-gray-200">Power Meter</span>
-                        <span class="font-mono text-yellow-400">W</span>
+                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-gray-200">Power Meter</span>
+                            <span class="font-mono text-yellow-400">W</span>
+                        </div>
+                        <button hx-get="/api/sensor/history?id=main-power-meter" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
+                            📊 1H Trends
+                        </button>
                     </div>
                     <div class="flex items-baseline justify-between">
                         <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-main-power-meter">${val_main_power_meter}</div>
@@ -159,9 +179,14 @@
 
                 <!-- Living Room AQI Card -->
                 <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-emerald-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between text-gray-400 text-sm font-medium">
-                        <span class="font-semibold text-gray-200">Living Room AQI</span>
-                        <span class="font-mono text-emerald-400">AQI</span>
+                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
+                        <div class="flex items-center gap-2">
+                            <span class="font-semibold text-gray-200">Living Room AQI</span>
+                            <span class="font-mono text-emerald-400">AQI</span>
+                        </div>
+                        <button hx-get="/api/sensor/history?id=living-room-aqi" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
+                            📊 1H Trends
+                        </button>
                     </div>
                     <div class="flex items-baseline justify-between">
                         <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-living-room-aqi">${val_living_room_aqi}</div>
@@ -223,5 +248,8 @@
             </div>
         </div>
     </main>
+
+    <!-- OOB HTMX Target for History Inspector Modal -->
+    <div id="modal-container"></div>
 </body>
 </html>
