@@ -86,7 +86,9 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.6</version>
                 <configuration>
-                    <argLine>@{argLine} --enable-preview --add-modules jdk.incubator.vector</argLine>
+                    <argLine>@{argLine} --enable-preview --add-modules
+                        jdk.incubator.vector
+                    </argLine>
                 </configuration>
             </plugin>
             <plugin>
@@ -109,7 +111,9 @@
                     </execution>
                 </executions>
                 <configuration>
-                    <argLine>--enable-preview --add-modules jdk.incubator.vector</argLine>
+                    <argLine>--enable-preview --add-modules
+                        jdk.incubator.vector
+                    </argLine>
                 </configuration>
             </plugin>
             <plugin>
@@ -143,7 +147,8 @@
                     <addOptions>
                         <addOption>-Xmx256m</addOption>
                         <addOption>--enable-preview</addOption>
-                        <addOption>--add-modules=jdk.incubator.vector</addOption>
+                        <addOption>--add-modules=jdk.incubator.vector
+                        </addOption>
                     </addOptions>
                 </configuration>
                 <executions>
