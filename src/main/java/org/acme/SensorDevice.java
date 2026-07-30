@@ -12,6 +12,7 @@ public class SensorDevice {
     private final double noiseRange;
     private final double anomalyChance;
     private final RandomGenerator random = RandomGenerator.getDefault();
+    private volatile FaultType pendingFault = FaultType.NONE;
 
     public SensorDevice(
             String id,
@@ -36,11 +37,30 @@ public class SensorDevice {
         this.anomalyChance = anomalyChance;
     }
 
+    public void injectFault(FaultType fault) {
+        this.pendingFault = Objects.requireNonNull(fault, "Fault type cannot be null");
+    }
+
     /**
      * Generates a new sensor reading. Realistic simulation with standard noise and occasional
      * anomalies based on the configured anomalyChance.
      */
     public SensorReading generateReading() {
+        var fault = pendingFault;
+        if (fault != FaultType.NONE) {
+            pendingFault = FaultType.NONE;
+            return switch (fault) {
+                case CRASH -> new SensorReading(id, type, -999.0, Instant.now());
+                case TEMP_SPIKE ->
+                        new SensorReading(id, SensorType.TEMPERATURE, 45.0, Instant.now());
+                case POWER_SURGE ->
+                        new SensorReading(id, SensorType.POWER_CONSUMPTION, 3600.0, Instant.now());
+                case POOR_AQI ->
+                        new SensorReading(id, SensorType.AIR_QUALITY, 150.0, Instant.now());
+                case NONE, FIRE_HAZARD -> throw new IllegalStateException();
+            };
+        }
+
         double value;
         var triggerAnomaly = random.nextDouble() < anomalyChance;
 
@@ -77,6 +97,10 @@ public class SensorDevice {
 
     public String getId() {
         return id;
+    }
+
+    public SensorType getType() {
+        return type;
     }
 
     public long getIntervalMillis() {

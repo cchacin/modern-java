@@ -145,5 +145,22 @@ class TelemetryAnalyzerTest implements WithAssertions {
             // Should complete successfully without throwing exceptions
             assertThatCode(() -> analyzer.analyze(reading)).doesNotThrowAnyException();
         }
+
+        @Test
+        void shouldDetectCompoundHazardInAnalyze() {
+            var analyzer = new TelemetryAnalyzer();
+            var now = Instant.now();
+
+            analyzer.analyze(new SensorReading("temp-1", SensorType.TEMPERATURE, 39.0, now));
+            analyzer.analyze(
+                    new SensorReading("power-1", SensorType.POWER_CONSUMPTION, 2800.0, now));
+            var result =
+                    analyzer.analyze(new SensorReading("aqi-1", SensorType.AIR_QUALITY, 80.0, now));
+
+            assertThat(result).isInstanceOf(Result.Failure.class);
+            assertThat(analyzer.getActiveAlerts()).hasSize(1);
+            assertThat(analyzer.getActiveAlerts().get(0).message())
+                    .contains("CRITICAL: Combined high temp");
+        }
     }
 }

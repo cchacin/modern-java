@@ -16,6 +16,15 @@ public final class AnomalyDetector {
      */
     public static Optional<Alert> detect(SensorReading reading, double rollingAverage) {
         return switch (reading) {
+            // Sensor hardware failure / crash
+            case SensorReading(var sensorId, var type, var val, var timestamp) when val < 0.0 ->
+                    Optional.of(
+                            new Alert(
+                                    sensorId,
+                                    type,
+                                    "💥 CRASH: Hardware offline / sensor fault detected",
+                                    timestamp));
+
             // Temperature anomalies
             case SensorReading(var sensorId, var type, var val, var timestamp)
                     when type == SensorType.TEMPERATURE && val > 40.0 ->

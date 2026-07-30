@@ -1,5 +1,7 @@
 package org.acme;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,9 @@ public final class TelemetryAnalyzer {
     private final List<Alert> activeAlerts = new CopyOnWriteArrayList<>();
     private final List<Consumer<Result<SensorReading, Alert>>> listeners =
             new CopyOnWriteArrayList<>();
+
+    private final Map<HazardType, Instant> lastEmittedHazards = new ConcurrentHashMap<>();
+    private static final Duration HAZARD_COOLDOWN = Duration.ofSeconds(10);
 
     private final BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector;
     private final Function<double[], Double> predictor;
@@ -70,8 +75,32 @@ public final class TelemetryAnalyzer {
                             .orElse(reading.value());
         }
 
-        // Run anomaly detection
-        var alertOpt = anomalyDetector.apply(reading, movingAvg);
+        // Run compound hazard detection across network first with deduplication cooldown
+        var hazardOpt = HazardEngine.evaluate(recentReadings);
+        Optional<Alert> alertOpt = Optional.empty();
+
+        if (hazardOpt.isPresent()) {
+            var hazard = hazardOpt.get();
+            var lastEmitted = lastEmittedHazards.get(hazard.type());
+            var now = hazard.timestamp();
+
+            if (lastEmitted == null
+                    || Duration.between(lastEmitted, now).compareTo(HAZARD_COOLDOWN) > 0) {
+                lastEmittedHazards.put(hazard.type(), now);
+                alertOpt =
+                        Optional.of(
+                                new Alert(
+                                        hazard.hazardId(),
+                                        reading.type(),
+                                        hazard.description(),
+                                        hazard.timestamp()));
+            }
+        }
+
+        if (alertOpt.isEmpty()) {
+            // Fall back to single-sensor anomaly detection
+            alertOpt = anomalyDetector.apply(reading, movingAvg);
+        }
 
         Result<SensorReading, Alert> result;
         if (alertOpt.isPresent()) {
@@ -100,6 +129,24 @@ public final class TelemetryAnalyzer {
 
     public void addListener(Consumer<Result<SensorReading, Alert>> listener) {
         listeners.add(listener);
+    }
+
+    public Result<SensorReading, Alert> recordAlert(Alert alert) {
+        Objects.requireNonNull(alert, "Alert cannot be null");
+        activeAlerts.add(alert);
+        if (activeAlerts.size() > 100) {
+            activeAlerts.removeFirst();
+        }
+        var result = Result.<SensorReading, Alert>failure(alert);
+        listeners.forEach(
+                listener -> {
+                    try {
+                        listener.accept(result);
+                    } catch (Exception e) {
+                        // Ignore listener errors
+                    }
+                });
+        return result;
     }
 
     public List<SensorReading> getRecentReadings() {

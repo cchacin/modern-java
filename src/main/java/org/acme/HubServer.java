@@ -15,6 +15,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Executors;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
@@ -32,6 +33,7 @@ public final class HubServer {
     private final BooleanSupplier simulatorRunningChecker;
     private final Runnable simulatorStarter;
     private final Runnable simulatorStopper;
+    private final Consumer<FaultType> faultInjector;
     private HttpServer server;
     private final List<PrintWriter> sseClients = new CopyOnWriteArrayList<>();
 
@@ -74,6 +76,30 @@ public final class HubServer {
             BooleanSupplier simulatorRunningChecker,
             Runnable simulatorStarter,
             Runnable simulatorStopper) {
+        this(
+                port,
+                recentReadingsSupplier,
+                movingAverageCalculator,
+                predictionCalculator,
+                recentHistorySupplier,
+                activeAlertsSupplier,
+                simulatorRunningChecker,
+                simulatorStarter,
+                simulatorStopper,
+                fault -> {});
+    }
+
+    public HubServer(
+            int port,
+            Supplier<List<SensorReading>> recentReadingsSupplier,
+            Function<String, Double> movingAverageCalculator,
+            Function<String, Double> predictionCalculator,
+            BiFunction<String, Integer, double[]> recentHistorySupplier,
+            Supplier<List<Alert>> activeAlertsSupplier,
+            BooleanSupplier simulatorRunningChecker,
+            Runnable simulatorStarter,
+            Runnable simulatorStopper,
+            Consumer<FaultType> faultInjector) {
         this.port = port;
         this.recentReadingsSupplier =
                 Objects.requireNonNull(
@@ -95,6 +121,7 @@ public final class HubServer {
                 Objects.requireNonNull(simulatorStarter, "simulatorStarter cannot be null");
         this.simulatorStopper =
                 Objects.requireNonNull(simulatorStopper, "simulatorStopper cannot be null");
+        this.faultInjector = Objects.requireNonNull(faultInjector, "faultInjector cannot be null");
     }
 
     public void onIngestionEvent(Result<SensorReading, Alert> result) {
@@ -135,6 +162,7 @@ public final class HubServer {
         server.createContext("/api/stream", new SseHandler(sseClients));
         server.createContext("/api/simulator/start", new SimulatorStartHandler(simulatorStarter));
         server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulatorStopper));
+        server.createContext("/api/fault/inject", new FaultInjectorHandler(faultInjector));
 
         server.start();
         LOGGER.log(

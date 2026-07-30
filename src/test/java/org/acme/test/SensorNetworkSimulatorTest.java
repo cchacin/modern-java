@@ -103,5 +103,19 @@ class SensorNetworkSimulatorTest implements WithAssertions {
             Thread.interrupted();
             assertThat(simulator.isRunning()).isFalse();
         }
+
+        @Test
+        void shouldInjectFaultsForVariousTypes() {
+            var analyzer = new TelemetryAnalyzer();
+            var simulator = new SensorNetworkSimulator(analyzer::analyze);
+
+            simulator.injectFault(org.acme.FaultType.FIRE_HAZARD);
+            simulator.injectFault(org.acme.FaultType.POWER_SURGE);
+            simulator.injectFault(org.acme.FaultType.POOR_AQI);
+            simulator.injectFault(null);
+            simulator.injectFault(org.acme.FaultType.NONE);
+
+            assertThat(analyzer.getRecentReadings()).isNotEmpty();
+        }
     }
 }

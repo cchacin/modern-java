@@ -2,6 +2,7 @@ package org.acme;
 
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.StructuredTaskScope;
@@ -116,5 +117,83 @@ public final class SensorNetworkSimulator {
 
     public boolean isRunning() {
         return running;
+    }
+
+    public void injectFault(FaultType fault) {
+        if (fault == null || fault == FaultType.NONE) {
+            return;
+        }
+        if (fault == FaultType.FIRE_HAZARD) {
+            devices.stream()
+                    .filter(d -> d.getType() == SensorType.TEMPERATURE)
+                    .findFirst()
+                    .ifPresent(
+                            d -> {
+                                d.injectFault(FaultType.NONE);
+                                readingConsumer.accept(
+                                        new SensorReading(
+                                                d.getId(),
+                                                SensorType.TEMPERATURE,
+                                                39.5,
+                                                Instant.now()));
+                            });
+            devices.stream()
+                    .filter(d -> d.getType() == SensorType.POWER_CONSUMPTION)
+                    .findFirst()
+                    .ifPresent(
+                            d -> {
+                                d.injectFault(FaultType.NONE);
+                                readingConsumer.accept(
+                                        new SensorReading(
+                                                d.getId(),
+                                                SensorType.POWER_CONSUMPTION,
+                                                2800.0,
+                                                Instant.now()));
+                            });
+            devices.stream()
+                    .filter(d -> d.getType() == SensorType.AIR_QUALITY)
+                    .findFirst()
+                    .ifPresent(
+                            d -> {
+                                d.injectFault(FaultType.NONE);
+                                readingConsumer.accept(
+                                        new SensorReading(
+                                                d.getId(),
+                                                SensorType.AIR_QUALITY,
+                                                85.0,
+                                                Instant.now()));
+                            });
+            return;
+        }
+        var targetType =
+                switch (fault) {
+                    case TEMP_SPIKE, CRASH -> SensorType.TEMPERATURE;
+                    case POWER_SURGE -> SensorType.POWER_CONSUMPTION;
+                    case POOR_AQI -> SensorType.AIR_QUALITY;
+                    case NONE, FIRE_HAZARD -> null;
+                };
+        if (targetType != null) {
+            injectFault(targetType, fault);
+        }
+    }
+
+    public void injectFault(SensorType sensorType, FaultType fault) {
+        devices.stream()
+                .filter(d -> d.getType() == sensorType)
+                .findFirst()
+                .ifPresent(
+                        d -> {
+                            d.injectFault(fault);
+                            try {
+                                var reading = d.generateReading();
+                                readingConsumer.accept(reading);
+                            } catch (Exception e) {
+                                LOGGER.log(
+                                        Level.WARNING,
+                                        "Fault injection triggered error in sensor ''{0}'': {1}",
+                                        d.getId(),
+                                        e.getMessage());
+                            }
+                        });
     }
 }

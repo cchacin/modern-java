@@ -148,5 +148,27 @@ class CoverageImprovementTest implements WithAssertions {
                                     500.0))
                     .isEmpty();
         }
+
+        @Test
+        void testFaultInjectionPermutations() {
+            var device = new SensorDevice("temp-1", SensorType.TEMPERATURE, 1000, 20.0, 1.0, 0.0);
+            assertThat(device.getType()).isEqualTo(SensorType.TEMPERATURE);
+
+            device.injectFault(org.acme.FaultType.TEMP_SPIKE);
+            var spike = device.generateReading();
+            assertThat(spike.value()).isEqualTo(45.0);
+
+            device.injectFault(org.acme.FaultType.POWER_SURGE);
+            var surge = device.generateReading();
+            assertThat(surge.value()).isEqualTo(3600.0);
+
+            device.injectFault(org.acme.FaultType.POOR_AQI);
+            var aqi = device.generateReading();
+            assertThat(aqi.value()).isEqualTo(150.0);
+
+            device.injectFault(org.acme.FaultType.CRASH);
+            var crash = device.generateReading();
+            assertThat(crash.value()).isEqualTo(-999.0);
+        }
     }
 }
