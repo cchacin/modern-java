@@ -6,7 +6,8 @@ import jdk.incubator.vector.VectorSpecies;
 
 public final class VectorPredictor {
 
-    private static final VectorSpecies<Double> SPECIES = DoubleVector.SPECIES_PREFERRED;
+    private static final LazyConstant<VectorSpecies<Double>> SPECIES =
+            LazyConstant.of(() -> DoubleVector.SPECIES_PREFERRED);
 
     private VectorPredictor() {}
 
@@ -47,11 +48,12 @@ public final class VectorPredictor {
 
     /** Computes the sum of elements in a double array using Vector API. */
     public static double sum(double[] a) {
-        var limit = SPECIES.loopBound(a.length);
-        var sumVector = DoubleVector.zero(SPECIES);
+        var species = SPECIES.get();
+        var limit = species.loopBound(a.length);
+        var sumVector = DoubleVector.zero(species);
         var i = 0;
-        for (; i < limit; i += SPECIES.length()) {
-            var va = DoubleVector.fromArray(SPECIES, a, i);
+        for (; i < limit; i += species.length()) {
+            var va = DoubleVector.fromArray(species, a, i);
             sumVector = sumVector.add(va);
         }
         var sum = sumVector.reduceLanes(VectorOperators.ADD);
@@ -66,12 +68,13 @@ public final class VectorPredictor {
         if (a.length != b.length) {
             throw new IllegalArgumentException("Arrays must have the same length");
         }
-        var limit = SPECIES.loopBound(a.length);
-        var sumVector = DoubleVector.zero(SPECIES);
+        var species = SPECIES.get();
+        var limit = species.loopBound(a.length);
+        var sumVector = DoubleVector.zero(species);
         var i = 0;
-        for (; i < limit; i += SPECIES.length()) {
-            var va = DoubleVector.fromArray(SPECIES, a, i);
-            var vb = DoubleVector.fromArray(SPECIES, b, i);
+        for (; i < limit; i += species.length()) {
+            var va = DoubleVector.fromArray(species, a, i);
+            var vb = DoubleVector.fromArray(species, b, i);
             sumVector = va.mul(vb).add(sumVector);
         }
         var sum = sumVector.reduceLanes(VectorOperators.ADD);

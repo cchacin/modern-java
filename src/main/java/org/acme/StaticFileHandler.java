@@ -14,6 +14,18 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 public class StaticFileHandler implements HttpHandler {
+
+    private static final LazyConstant<String> INDEX_HTML_TEMPLATE =
+            LazyConstant.of(() -> loadResourceAsString("/web/index.html"));
+    private static final LazyConstant<byte[]> HTMX_JS =
+            LazyConstant.of(() -> loadResourceAsBytes("/web/vendor/htmx.min.js"));
+    private static final LazyConstant<byte[]> SSE_JS =
+            LazyConstant.of(() -> loadResourceAsBytes("/web/vendor/sse.js"));
+    private static final LazyConstant<byte[]> STYLE_CSS =
+            LazyConstant.of(() -> loadResourceAsBytes("/web/style.css"));
+    private static final LazyConstant<byte[]> FAVICON_PNG =
+            LazyConstant.of(() -> loadResourceAsBytes("/web/favicon.png"));
+
     private final Supplier<List<SensorReading>> recentReadingsSupplier;
     private final Function<String, Double> movingAverageCalculator;
     private final Function<String, Double> predictionCalculator;
@@ -46,6 +58,28 @@ public class StaticFileHandler implements HttpHandler {
                         simulatorRunningChecker, "simulatorRunningChecker cannot be null");
     }
 
+    private static String loadResourceAsString(String path) {
+        try (var is = HubServer.class.getResourceAsStream(path)) {
+            if (is == null) {
+                throw new RuntimeException("Static resource not found: " + path);
+            }
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to load resource: " + path, e);
+        }
+    }
+
+    private static byte[] loadResourceAsBytes(String path) {
+        try (var is = HubServer.class.getResourceAsStream(path)) {
+            if (is == null) {
+                return new byte[0];
+            }
+            return is.readAllBytes();
+        } catch (IOException e) {
+            return new byte[0];
+        }
+    }
+
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -58,96 +92,92 @@ public class StaticFileHandler implements HttpHandler {
             path = "/index.html";
         }
 
-        // For dynamic rendering of index.html
+        // For dynamic rendering of index.html using Lazy Constant template
         if (path.equals("/index.html")) {
-            try (var is = HubServer.class.getResourceAsStream("/web/index.html")) {
-                if (is == null) {
-                    exchange.sendResponseHeaders(404, -1);
-                    return;
-                }
-                var rawHtml = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            var rawHtml = INDEX_HTML_TEMPLATE.get();
+            if (rawHtml == null) {
+                exchange.sendResponseHeaders(404, -1);
+                return;
+            }
 
-                // Render current state dynamically
-                var active = simulatorRunningChecker.getAsBoolean();
-                var renderedHtml =
-                        rawHtml.replace("${status_badge}", HubServer.renderStatusBadge(active))
-                                .replace("${controls_panel}", HubServer.renderControlsPanel(active))
-                                .replace("${val_living_room_temp}", formatVal("living-room-temp"))
-                                .replace("${avg_living_room_temp}", formatAvg("living-room-temp"))
-                                .replace("${pred_living_room_temp}", formatPred("living-room-temp"))
-                                .replace(
-                                        "${trend_living_room_temp}",
-                                        formatTrend("living-room-temp"))
-                                .replace(
-                                        "${sparkline_living_room_temp}",
-                                        formatSparkline("living-room-temp", SensorType.TEMPERATURE))
-                                .replace("${val_kitchen_temp}", formatVal("kitchen-temp"))
-                                .replace("${avg_kitchen_temp}", formatAvg("kitchen-temp"))
-                                .replace("${pred_kitchen_temp}", formatPred("kitchen-temp"))
-                                .replace("${trend_kitchen_temp}", formatTrend("kitchen-temp"))
-                                .replace(
-                                        "${sparkline_kitchen_temp}",
-                                        formatSparkline("kitchen-temp", SensorType.TEMPERATURE))
-                                .replace("${val_bathroom_humidity}", formatVal("bathroom-humidity"))
-                                .replace("${avg_bathroom_humidity}", formatAvg("bathroom-humidity"))
-                                .replace(
-                                        "${pred_bathroom_humidity}",
-                                        formatPred("bathroom-humidity"))
-                                .replace(
-                                        "${trend_bathroom_humidity}",
-                                        formatTrend("bathroom-humidity"))
-                                .replace(
-                                        "${sparkline_bathroom_humidity}",
-                                        formatSparkline("bathroom-humidity", SensorType.HUMIDITY))
-                                .replace("${val_main_power_meter}", formatVal("main-power-meter"))
-                                .replace("${avg_main_power_meter}", formatAvg("main-power-meter"))
-                                .replace("${pred_main_power_meter}", formatPred("main-power-meter"))
-                                .replace(
-                                        "${trend_main_power_meter}",
-                                        formatTrend("main-power-meter"))
-                                .replace(
-                                        "${sparkline_main_power_meter}",
-                                        formatSparkline(
-                                                "main-power-meter", SensorType.POWER_CONSUMPTION))
-                                .replace("${val_living_room_aqi}", formatVal("living-room-aqi"))
-                                .replace("${avg_living_room_aqi}", formatAvg("living-room-aqi"))
-                                .replace("${pred_living_room_aqi}", formatPred("living-room-aqi"))
-                                .replace("${trend_living_room_aqi}", formatTrend("living-room-aqi"))
-                                .replace(
-                                        "${sparkline_living_room_aqi}",
-                                        formatSparkline("living-room-aqi", SensorType.AIR_QUALITY))
-                                .replace("${log_table_body}", renderLogTableBody())
-                                .replace("${alerts_list}", renderAlertsList());
+            // Render current state dynamically
+            var active = simulatorRunningChecker.getAsBoolean();
+            var renderedHtml =
+                    rawHtml.replace("${status_badge}", HubServer.renderStatusBadge(active))
+                            .replace("${controls_panel}", HubServer.renderControlsPanel(active))
+                            .replace("${val_living_room_temp}", formatVal("living-room-temp"))
+                            .replace("${avg_living_room_temp}", formatAvg("living-room-temp"))
+                            .replace("${pred_living_room_temp}", formatPred("living-room-temp"))
+                            .replace("${trend_living_room_temp}", formatTrend("living-room-temp"))
+                            .replace(
+                                    "${sparkline_living_room_temp}",
+                                    formatSparkline("living-room-temp", SensorType.TEMPERATURE))
+                            .replace("${val_kitchen_temp}", formatVal("kitchen-temp"))
+                            .replace("${avg_kitchen_temp}", formatAvg("kitchen-temp"))
+                            .replace("${pred_kitchen_temp}", formatPred("kitchen-temp"))
+                            .replace("${trend_kitchen_temp}", formatTrend("kitchen-temp"))
+                            .replace(
+                                    "${sparkline_kitchen_temp}",
+                                    formatSparkline("kitchen-temp", SensorType.TEMPERATURE))
+                            .replace("${val_bathroom_humidity}", formatVal("bathroom-humidity"))
+                            .replace("${avg_bathroom_humidity}", formatAvg("bathroom-humidity"))
+                            .replace("${pred_bathroom_humidity}", formatPred("bathroom-humidity"))
+                            .replace("${trend_bathroom_humidity}", formatTrend("bathroom-humidity"))
+                            .replace(
+                                    "${sparkline_bathroom_humidity}",
+                                    formatSparkline("bathroom-humidity", SensorType.HUMIDITY))
+                            .replace("${val_main_power_meter}", formatVal("main-power-meter"))
+                            .replace("${avg_main_power_meter}", formatAvg("main-power-meter"))
+                            .replace("${pred_main_power_meter}", formatPred("main-power-meter"))
+                            .replace("${trend_main_power_meter}", formatTrend("main-power-meter"))
+                            .replace(
+                                    "${sparkline_main_power_meter}",
+                                    formatSparkline(
+                                            "main-power-meter", SensorType.POWER_CONSUMPTION))
+                            .replace("${val_living_room_aqi}", formatVal("living-room-aqi"))
+                            .replace("${avg_living_room_aqi}", formatAvg("living-room-aqi"))
+                            .replace("${pred_living_room_aqi}", formatPred("living-room-aqi"))
+                            .replace("${trend_living_room_aqi}", formatTrend("living-room-aqi"))
+                            .replace(
+                                    "${sparkline_living_room_aqi}",
+                                    formatSparkline("living-room-aqi", SensorType.AIR_QUALITY))
+                            .replace("${log_table_body}", renderLogTableBody())
+                            .replace("${alerts_list}", renderAlertsList());
 
-                var bytes = renderedHtml.getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-                exchange.sendResponseHeaders(200, bytes.length);
-                try (var os = exchange.getResponseBody()) {
-                    os.write(bytes);
-                }
+            var bytes = renderedHtml.getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var os = exchange.getResponseBody()) {
+                os.write(bytes);
             }
         } else {
-            // Return any other static file (if added in the future, e.g. images, favicon)
-            try (var is = HubServer.class.getResourceAsStream("/web" + path)) {
-                if (is == null) {
-                    exchange.sendResponseHeaders(404, -1);
-                    return;
-                }
-                var bytes = is.readAllBytes();
-                var contentType =
-                        switch (path) {
-                            case String p when p.endsWith(".html") -> "text/html; charset=utf-8";
-                            case String p when p.endsWith(".css") -> "text/css; charset=utf-8";
-                            case String p when p.endsWith(".js") ->
-                                    "text/javascript; charset=utf-8";
-                            case String p when p.endsWith(".png") -> "image/png";
-                            default -> "application/octet-stream";
-                        };
-                exchange.getResponseHeaders().set("Content-Type", contentType);
-                exchange.sendResponseHeaders(200, bytes.length);
-                try (var os = exchange.getResponseBody()) {
-                    os.write(bytes);
-                }
+            // Serve cached static assets via LazyConstant
+            var bytes =
+                    switch (path) {
+                        case "/style.css" -> STYLE_CSS.get();
+                        case "/vendor/htmx.min.js" -> HTMX_JS.get();
+                        case "/vendor/sse.js" -> SSE_JS.get();
+                        case "/favicon.png" -> FAVICON_PNG.get();
+                        default -> loadResourceAsBytes("/web" + path);
+                    };
+
+            if (bytes == null || bytes.length == 0) {
+                exchange.sendResponseHeaders(404, -1);
+                return;
+            }
+
+            var contentType =
+                    switch (path) {
+                        case String p when p.endsWith(".html") -> "text/html; charset=utf-8";
+                        case String p when p.endsWith(".css") -> "text/css; charset=utf-8";
+                        case String p when p.endsWith(".js") -> "text/javascript; charset=utf-8";
+                        case String p when p.endsWith(".png") -> "image/png";
+                        default -> "application/octet-stream";
+                    };
+            exchange.getResponseHeaders().set("Content-Type", contentType);
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var os = exchange.getResponseBody()) {
+                os.write(bytes);
             }
         }
     }

@@ -26,7 +26,15 @@ public final class TelemetryIngestionHandler implements HttpHandler {
     @Override
     public void handle(HttpExchange exchange) throws IOException {
         if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-            var response = "{\"status\":\"error\",\"message\":\"Method Not Allowed. Use POST.\"}";
+            var response =
+                    """
+                    {
+                        "status":"error",
+                        "message":"Method Not Allowed. Use POST."
+                    }
+                    """
+                            .stripIndent()
+                            .trim();
             exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             var bytes = response.getBytes(StandardCharsets.UTF_8);
             exchange.sendResponseHeaders(405, bytes.length);
@@ -52,15 +60,21 @@ public final class TelemetryIngestionHandler implements HttpHandler {
             var acceptHeader = exchange.getRequestHeaders().getFirst("Accept");
             if (acceptHeader != null && acceptHeader.contains("text/html")) {
                 response =
-                        String.format(
-                                "<span class=\"inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20\">📱 Telemetry Received: %s (%.2f)</span>",
-                                reading.sensorId(), reading.value());
+                        """
+                        <span class="inline-flex items-center rounded-md bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20">📱 Telemetry Received: %s (%.2f)</span>
+                        """
+                                .stripIndent()
+                                .trim()
+                                .formatted(reading.sensorId(), reading.value());
                 exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
             } else {
                 response =
-                        String.format(
-                                "{\"status\":\"ok\",\"sensorId\":\"%s\",\"type\":\"%s\",\"value\":%.2f}",
-                                reading.sensorId(), reading.type(), reading.value());
+                        """
+                        {"status":"ok","sensorId":"%s","type":"%s","value":%.2f}
+                        """
+                                .stripIndent()
+                                .trim()
+                                .formatted(reading.sensorId(), reading.type(), reading.value());
                 exchange.getResponseHeaders()
                         .set("Content-Type", "application/json; charset=utf-8");
             }
@@ -72,7 +86,13 @@ public final class TelemetryIngestionHandler implements HttpHandler {
             }
         } catch (Exception e) {
             LOGGER.log(Level.WARNING, "Invalid device telemetry payload: {0}", e.getMessage());
-            var response = "{\"status\":\"error\",\"message\":\"" + e.getMessage() + "\"}";
+            var response =
+                    """
+                    {"status":"error","message":"%s"}
+                    """
+                            .stripIndent()
+                            .trim()
+                            .formatted(e.getMessage());
             var bytes = response.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             exchange.sendResponseHeaders(400, bytes.length);
