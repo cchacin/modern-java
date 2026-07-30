@@ -19,11 +19,11 @@ public final class SvgSparkline {
             return "<svg viewBox=\"0 0 120 35\" class=\"w-full h-8\" preserveAspectRatio=\"none\"></svg>";
         }
 
-        int len = history.length;
-        double min = Double.MAX_VALUE;
-        double max = -Double.MAX_VALUE;
+        var len = history.length;
+        var min = Double.MAX_VALUE;
+        var max = -Double.MAX_VALUE;
 
-        for (double val : history) {
+        for (var val : history) {
             if (val < min) min = val;
             if (val > max) max = val;
         }
@@ -38,14 +38,14 @@ public final class SvgSparkline {
         sb.append("<svg viewBox=\"0 0 120 35\" class=\"w-full h-8\" preserveAspectRatio=\"none\">");
         sb.append("<path d=\"");
 
-        double width = 120.0;
-        double height = 35.0;
-        double padding = 2.0;
-        double activeHeight = height - (padding * 2.0);
+        var width = 120.0;
+        var height = 35.0;
+        var padding = 2.0;
+        var activeHeight = height - (padding * 2.0);
 
-        for (int i = 0; i < len; i++) {
-            double x = (i * width) / (len - 1);
-            double y = height - (((history[i] - min) * activeHeight) / (max - min) + padding);
+        for (var i = 0; i < len; i++) {
+            var x = (i * width) / (len - 1);
+            var y = height - (((history[i] - min) * activeHeight) / (max - min) + padding);
 
             if (i == 0) {
                 sb.append("M ").append(String.format(Locale.US, "%.1f %.1f", x, y));
