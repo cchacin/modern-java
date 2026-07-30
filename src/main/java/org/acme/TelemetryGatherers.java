@@ -18,29 +18,8 @@ public final class TelemetryGatherers {
             throw new IllegalArgumentException("Window size must be greater than 0");
         }
 
-        class MovingAverageState {
-            final double[] window = new double[windowSize];
-            int head = 0;
-            int size = 0;
-            double sum = 0.0;
-
-            boolean addAndPush(double value, Gatherer.Downstream<? super Double> downstream) {
-                if (size == window.length) {
-                    sum -= window[head];
-                    window[head] = value;
-                    head = (head + 1) % window.length;
-                } else {
-                    window[(head + size) % window.length] = value;
-                    size++;
-                }
-                sum += value;
-                var avg = sum / size;
-                return downstream.push(avg);
-            }
-        }
-
         return Gatherer.ofSequential(
-                MovingAverageState::new,
+                () -> new MovingAverageState(windowSize),
                 (state, element, downstream) -> state.addAndPush(element, downstream));
     }
 }

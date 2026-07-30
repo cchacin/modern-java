@@ -54,5 +54,54 @@ class SensorNetworkSimulatorTest implements WithAssertions {
             // exiting)
             assertThat(countAfterStop - countAfterStart).isLessThanOrEqualTo(2);
         }
+
+        @Test
+        void shouldHandleDeviceExceptionsGracefully() {
+            var analyzer = new TelemetryAnalyzer();
+            var failingDevice =
+                    new org.acme.SensorDevice(
+                            "failing-device", org.acme.SensorType.TEMPERATURE, 50, 20.0, 0.5, 0.0) {
+                        @Override
+                        public org.acme.SensorReading generateReading() {
+                            throw new RuntimeException("Simulated device failure");
+                        }
+                    };
+
+            var simulator =
+                    new SensorNetworkSimulator(analyzer::analyze, java.util.List.of(failingDevice));
+
+            assertThat(simulator.isRunning()).isFalse();
+            simulator.start();
+            assertThat(simulator.isRunning()).isTrue();
+
+            // Wait a short time to let the loop execute and throw the exception
+            try {
+                Thread.sleep(150);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+
+            // The simulator should still be running because the exception was caught and ignored
+            assertThat(simulator.isRunning()).isTrue();
+            simulator.stop();
+            assertThat(simulator.isRunning()).isFalse();
+        }
+
+        @Test
+        void shouldHandleInterruptedExceptionInStop() {
+            var analyzer = new TelemetryAnalyzer();
+            var simulator = new SensorNetworkSimulator(analyzer::analyze);
+            simulator.start();
+
+            // Interrupt current thread prior to calling stop() to trigger InterruptedException in
+            // join()
+            Thread.currentThread().interrupt();
+            simulator.stop();
+
+            assertThat(Thread.currentThread().isInterrupted()).isTrue();
+            // Clear interrupted status for clean test environment
+            Thread.interrupted();
+            assertThat(simulator.isRunning()).isFalse();
+        }
     }
 }

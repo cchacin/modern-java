@@ -1,6 +1,7 @@
 open module org.acme.test {
     requires org.acme;
     requires jdk.incubator.vector;
+    requires jdk.httpserver;
 
     exports org.acme.test;
 

@@ -2,6 +2,7 @@ package org.acme.test;
 
 import java.time.Instant;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.acme.Alert;
 import org.acme.AnomalyDetector;
 import org.acme.Result;
@@ -98,6 +99,51 @@ class TelemetryAnalyzerTest implements WithAssertions {
 
             // The moving average of window 5 over [10, 20, 30] is 20.0
             assertThat(analyzer.getMovingAverage("temp-1")).isEqualTo(20.0);
+        }
+
+        @Test
+        void shouldAllowFunctionalInjectionForTesting() {
+            var customDetectorCalled = new AtomicBoolean(false);
+            var customPredictorCalled = new AtomicBoolean(false);
+
+            TelemetryAnalyzer analyzer =
+                    new TelemetryAnalyzer(
+                            (reading, avg) -> {
+                                customDetectorCalled.set(true);
+                                return Optional.empty();
+                            },
+                            history -> {
+                                customPredictorCalled.set(true);
+                                return 99.9;
+                            });
+
+            SensorReading reading =
+                    new SensorReading("temp-1", SensorType.TEMPERATURE, 22.0, Instant.now());
+            analyzer.analyze(reading);
+
+            // Trigger prediction
+            analyzer.analyze(
+                    new SensorReading("temp-1", SensorType.TEMPERATURE, 23.0, Instant.now()));
+            var prediction = analyzer.getPredictedNext("temp-1");
+
+            assertThat(customDetectorCalled.get()).isTrue();
+            assertThat(customPredictorCalled.get()).isTrue();
+            assertThat(prediction).isEqualTo(99.9);
+        }
+
+        @Test
+        void shouldIgnoreListenerExceptions() {
+            TelemetryAnalyzer analyzer = new TelemetryAnalyzer();
+            analyzer.addListener(
+                    result -> {
+                        throw new RuntimeException("Simulated exception in listener");
+                    });
+
+            SensorReading reading =
+                    new SensorReading("temp-1", SensorType.TEMPERATURE, 22.0, Instant.now());
+
+            // Should complete successfully without throwing exceptions
+            assertThatCode(() -> analyzer.analyze(reading)).doesNotThrowAnyException();
         }
     }
 }

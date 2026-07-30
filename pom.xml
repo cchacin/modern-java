@@ -103,7 +103,7 @@
                     </execution>
                 </executions>
                 <configuration>
-                    <argLine>@{argLine} --enable-preview --add-modules jdk.incubator.vector</argLine>
+                    <argLine>--enable-preview --add-modules jdk.incubator.vector</argLine>
                 </configuration>
             </plugin>
             <plugin>
@@ -159,14 +159,11 @@
                                         <limit>
                                             <counter>INSTRUCTION</counter>
                                             <value>COVEREDRATIO</value>
-                                            <minimum>0.90</minimum>
+                                            <minimum>0.95</minimum>
                                         </limit>
                                     </limits>
                                 </rule>
                             </rules>
-                            <excludes>
-                                <exclude>org/acme/App.class</exclude>
-                            </excludes>
                         </configuration>
                     </execution>
                 </executions>

@@ -57,61 +57,44 @@ public final class SensorNetworkSimulator {
         managerThread =
                 Thread.ofVirtual()
                         .name("sensor-simulation-manager")
-                        .start(
-                                () -> {
-                                    try (var scope =
-                                            StructuredTaskScope.open(
-                                                    StructuredTaskScope.Joiner.awaitAll())) {
-                                        for (var device : devices) {
-                                            scope.fork(
-                                                    () -> {
-                                                        while (running
-                                                                && !Thread.currentThread()
-                                                                        .isInterrupted()) {
-                                                            try {
-                                                                var reading =
-                                                                        device.generateReading();
-                                                                readingConsumer.accept(reading);
-                                                                Thread.sleep(
-                                                                        device.getIntervalMillis());
-                                                            } catch (InterruptedException e) {
-                                                                Thread.currentThread().interrupt();
-                                                                break;
-                                                            } catch (Exception e) {
-                                                                // Prevent one failing sensor from
-                                                                // stopping the simulation
-                                                                LOGGER.log(
-                                                                        Level.WARNING,
-                                                                        "Error in sensor simulator ''{0}'': {1}",
-                                                                        device.getId(),
-                                                                        e.getMessage());
-                                                            }
-                                                        }
-                                                        return null;
-                                                    });
-                                        }
+                        .start(this::runSimulationManager);
+    }
 
-                                        // Block the manager thread by joining the scope.
-                                        // The manager thread will block here until interrupted when
-                                        // stop() is called,
-                                        // or until all sensor tasks exit on their own.
-                                        scope.join();
+    private void runSimulationManager() {
+        try (var scope = StructuredTaskScope.open(StructuredTaskScope.Joiner.awaitAll())) {
+            for (var device : devices) {
+                scope.fork(() -> runDeviceSimulation(device));
+            }
+            scope.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            LOGGER.log(
+                    Level.ERROR, "Sensor network manager encountered error: " + e.getMessage(), e);
+        } finally {
+            running = false;
+        }
+    }
 
-                                    } catch (InterruptedException e) {
-                                        // Manager thread was interrupted.
-                                        // try-with-resources automatically closes the scope,
-                                        // sending interrupts to all sensor tasks.
-                                        Thread.currentThread().interrupt();
-                                    } catch (Exception e) {
-                                        LOGGER.log(
-                                                Level.ERROR,
-                                                "Sensor network manager encountered error: "
-                                                        + e.getMessage(),
-                                                e);
-                                    } finally {
-                                        running = false;
-                                    }
-                                });
+    private Void runDeviceSimulation(SensorDevice device) {
+        while (running && !Thread.currentThread().isInterrupted()) {
+            try {
+                var reading = device.generateReading();
+                readingConsumer.accept(reading);
+                Thread.sleep(device.getIntervalMillis());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            } catch (Exception e) {
+                // Prevent one failing sensor from stopping the simulation
+                LOGGER.log(
+                        Level.WARNING,
+                        "Error in sensor simulator ''{0}'': {1}",
+                        device.getId(),
+                        e.getMessage());
+            }
+        }
+        return null;
     }
 
     /** Stops the simulation and shuts down all sensor tasks. */

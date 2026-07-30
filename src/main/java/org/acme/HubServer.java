@@ -1,7 +1,5 @@
 package org.acme;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -11,7 +9,6 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -21,7 +18,6 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 public final class HubServer {
 
@@ -186,7 +182,7 @@ public final class HubServer {
 
     // --- HTML Rendering & Component Helpers ---
 
-    private static String renderStatusBadge(boolean active) {
+    static String renderStatusBadge(boolean active) {
         var indicatorClass =
                 active
                         ? "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)] animate-pulse"
@@ -199,7 +195,7 @@ public final class HubServer {
                 .trim();
     }
 
-    private static String renderControlsPanel(boolean active) {
+    static String renderControlsPanel(boolean active) {
         var startBtn =
                 active
                         ? "<button id=\"btn-start\" class=\"bg-indigo-600/50 text-white/50 font-semibold text-sm px-6 py-3 rounded-lg cursor-not-allowed\" disabled>Start Simulator</button>"
@@ -215,7 +211,7 @@ public final class HubServer {
                 .trim();
     }
 
-    private static String renderReadingRow(SensorReading r, boolean isAnomalous) {
+    static String renderReadingRow(SensorReading r, boolean isAnomalous) {
         var anomalousClass = isAnomalous ? "bg-red-500/5 text-red-300" : "";
         var typeBadgeClass =
                 switch (r.type()) {
@@ -241,7 +237,7 @@ public final class HubServer {
                 .trim();
     }
 
-    private static String renderAlertCard(Alert a) {
+    static String renderAlertCard(Alert a) {
         var timeStr = TIME_FORMATTER.format(a.timestamp());
         return ALERT_CARD_TEMPLATE
                 .get()
@@ -344,7 +340,7 @@ public final class HubServer {
         return 0.0;
     }
 
-    private static String renderTrendArrow(SensorReading r, double predicted) {
+    static String renderTrendArrow(SensorReading r, double predicted) {
         if (Double.isNaN(predicted) || Math.abs(predicted - r.value()) < 0.05) {
             return "<span class=\"text-xl font-bold text-gray-400\">→</span>";
         }
@@ -370,340 +366,12 @@ public final class HubServer {
         };
     }
 
-    private static String getSparklineColor(SensorType type) {
+    static String getSparklineColor(SensorType type) {
         return switch (type) {
             case TEMPERATURE -> "#f97316";
             case HUMIDITY -> "#3b82f6";
             case POWER_CONSUMPTION -> "#eab308";
             case AIR_QUALITY -> "#10b981";
         };
-    }
-
-    // --- HTTP Handlers ---
-
-    private static class StaticFileHandler implements HttpHandler {
-        private final Supplier<List<SensorReading>> recentReadingsSupplier;
-        private final Function<String, Double> movingAverageCalculator;
-        private final Function<String, Double> predictionCalculator;
-        private final BiFunction<String, Integer, double[]> recentHistorySupplier;
-        private final Supplier<List<Alert>> activeAlertsSupplier;
-        private final BooleanSupplier simulatorRunningChecker;
-
-        public StaticFileHandler(
-                Supplier<List<SensorReading>> recentReadingsSupplier,
-                Function<String, Double> movingAverageCalculator,
-                Function<String, Double> predictionCalculator,
-                BiFunction<String, Integer, double[]> recentHistorySupplier,
-                Supplier<List<Alert>> activeAlertsSupplier,
-                BooleanSupplier simulatorRunningChecker) {
-            this.recentReadingsSupplier =
-                    Objects.requireNonNull(
-                            recentReadingsSupplier, "recentReadingsSupplier cannot be null");
-            this.movingAverageCalculator =
-                    Objects.requireNonNull(
-                            movingAverageCalculator, "movingAverageCalculator cannot be null");
-            this.predictionCalculator =
-                    Objects.requireNonNull(
-                            predictionCalculator, "predictionCalculator cannot be null");
-            this.recentHistorySupplier =
-                    Objects.requireNonNull(
-                            recentHistorySupplier, "recentHistorySupplier cannot be null");
-            this.activeAlertsSupplier =
-                    Objects.requireNonNull(
-                            activeAlertsSupplier, "activeAlertsSupplier cannot be null");
-            this.simulatorRunningChecker =
-                    Objects.requireNonNull(
-                            simulatorRunningChecker, "simulatorRunningChecker cannot be null");
-        }
-
-        @Override
-        public void handle(HttpExchange exchange) throws IOException {
-            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(405, -1);
-                return;
-            }
-
-            var path = exchange.getRequestURI().getPath();
-            if (path.equals("/")) {
-                path = "/index.html";
-            }
-
-            // For dynamic rendering of index.html
-            if (path.equals("/index.html")) {
-                try (var is = HubServer.class.getResourceAsStream("/web/index.html")) {
-                    if (is == null) {
-                        exchange.sendResponseHeaders(404, -1);
-                        return;
-                    }
-                    var rawHtml = new String(is.readAllBytes(), StandardCharsets.UTF_8);
-
-                    // Render current state dynamically
-                    var active = simulatorRunningChecker.getAsBoolean();
-                    var renderedHtml =
-                            rawHtml.replace("${status_badge}", renderStatusBadge(active))
-                                    .replace("${controls_panel}", renderControlsPanel(active))
-                                    .replace(
-                                            "${val_living_room_temp}",
-                                            formatVal("living-room-temp"))
-                                    .replace(
-                                            "${avg_living_room_temp}",
-                                            formatAvg("living-room-temp"))
-                                    .replace(
-                                            "${pred_living_room_temp}",
-                                            formatPred("living-room-temp"))
-                                    .replace(
-                                            "${trend_living_room_temp}",
-                                            formatTrend("living-room-temp"))
-                                    .replace(
-                                            "${sparkline_living_room_temp}",
-                                            formatSparkline(
-                                                    "living-room-temp", SensorType.TEMPERATURE))
-                                    .replace("${val_kitchen_temp}", formatVal("kitchen-temp"))
-                                    .replace("${avg_kitchen_temp}", formatAvg("kitchen-temp"))
-                                    .replace("${pred_kitchen_temp}", formatPred("kitchen-temp"))
-                                    .replace("${trend_kitchen_temp}", formatTrend("kitchen-temp"))
-                                    .replace(
-                                            "${sparkline_kitchen_temp}",
-                                            formatSparkline("kitchen-temp", SensorType.TEMPERATURE))
-                                    .replace(
-                                            "${val_bathroom_humidity}",
-                                            formatVal("bathroom-humidity"))
-                                    .replace(
-                                            "${avg_bathroom_humidity}",
-                                            formatAvg("bathroom-humidity"))
-                                    .replace(
-                                            "${pred_bathroom_humidity}",
-                                            formatPred("bathroom-humidity"))
-                                    .replace(
-                                            "${trend_bathroom_humidity}",
-                                            formatTrend("bathroom-humidity"))
-                                    .replace(
-                                            "${sparkline_bathroom_humidity}",
-                                            formatSparkline(
-                                                    "bathroom-humidity", SensorType.HUMIDITY))
-                                    .replace(
-                                            "${val_main_power_meter}",
-                                            formatVal("main-power-meter"))
-                                    .replace(
-                                            "${avg_main_power_meter}",
-                                            formatAvg("main-power-meter"))
-                                    .replace(
-                                            "${pred_main_power_meter}",
-                                            formatPred("main-power-meter"))
-                                    .replace(
-                                            "${trend_main_power_meter}",
-                                            formatTrend("main-power-meter"))
-                                    .replace(
-                                            "${sparkline_main_power_meter}",
-                                            formatSparkline(
-                                                    "main-power-meter",
-                                                    SensorType.POWER_CONSUMPTION))
-                                    .replace("${val_living_room_aqi}", formatVal("living-room-aqi"))
-                                    .replace("${avg_living_room_aqi}", formatAvg("living-room-aqi"))
-                                    .replace(
-                                            "${pred_living_room_aqi}",
-                                            formatPred("living-room-aqi"))
-                                    .replace(
-                                            "${trend_living_room_aqi}",
-                                            formatTrend("living-room-aqi"))
-                                    .replace(
-                                            "${sparkline_living_room_aqi}",
-                                            formatSparkline(
-                                                    "living-room-aqi", SensorType.AIR_QUALITY))
-                                    .replace("${log_table_body}", renderLogTableBody())
-                                    .replace("${alerts_list}", renderAlertsList());
-
-                    var bytes = renderedHtml.getBytes(StandardCharsets.UTF_8);
-                    exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-                    exchange.sendResponseHeaders(200, bytes.length);
-                    try (var os = exchange.getResponseBody()) {
-                        os.write(bytes);
-                    }
-                }
-            } else {
-                // Return any other static file (if added in the future, e.g. images, favicon)
-                try (var is = HubServer.class.getResourceAsStream("/web" + path)) {
-                    if (is == null) {
-                        exchange.sendResponseHeaders(404, -1);
-                        return;
-                    }
-                    var bytes = is.readAllBytes();
-                    var contentType =
-                            switch (path) {
-                                case String p when p.endsWith(".html") ->
-                                        "text/html; charset=utf-8";
-                                case String p when p.endsWith(".css") -> "text/css; charset=utf-8";
-                                case String p when p.endsWith(".js") ->
-                                        "text/javascript; charset=utf-8";
-                                case String p when p.endsWith(".png") -> "image/png";
-                                default -> "application/octet-stream";
-                            };
-                    exchange.getResponseHeaders().set("Content-Type", contentType);
-                    exchange.sendResponseHeaders(200, bytes.length);
-                    try (var os = exchange.getResponseBody()) {
-                        os.write(bytes);
-                    }
-                }
-            }
-        }
-
-        private String formatVal(String sensorId) {
-            var readings = recentReadingsSupplier.get();
-            return readings.stream()
-                    .filter(r -> r.sensorId().equals(sensorId))
-                    .findFirst()
-                    .map(r -> "%.1f".formatted(r.value()))
-                    .orElse("--");
-        }
-
-        private String formatAvg(String sensorId) {
-            var avg = movingAverageCalculator.apply(sensorId);
-            return Double.isNaN(avg) || avg == 0.0 ? "--" : "%.1f".formatted(avg);
-        }
-
-        private String formatPred(String sensorId) {
-            var pred = predictionCalculator.apply(sensorId);
-            return Double.isNaN(pred) || pred == 0.0 ? "--" : "%.1f".formatted(pred);
-        }
-
-        private String formatTrend(String sensorId) {
-            var readings = recentReadingsSupplier.get();
-            var latest =
-                    readings.stream()
-                            .filter(r -> r.sensorId().equals(sensorId))
-                            .findFirst()
-                            .orElse(null);
-            if (latest == null) {
-                return "<span class=\"text-xl font-bold text-gray-400\">→</span>";
-            }
-            var pred = predictionCalculator.apply(sensorId);
-            return renderTrendArrow(latest, pred);
-        }
-
-        private String formatSparkline(String sensorId, SensorType type) {
-            var historyPoints = recentHistorySupplier.apply(sensorId, 15);
-            return SvgSparkline.generate(historyPoints, getSparklineColor(type));
-        }
-
-        private String renderLogTableBody() {
-            var readings = recentReadingsSupplier.get();
-            if (readings.isEmpty()) {
-                return "<tr><td colspan=\"4\" class=\"text-center text-gray-500 py-6\">Waiting for data stream...</td></tr>";
-            }
-            // Reverse list to display newest first
-            return readings.stream()
-                    .map(r -> renderReadingRow(r, false))
-                    .collect(
-                            Collectors.collectingAndThen(
-                                    Collectors.toList(),
-                                    list -> {
-                                        Collections.reverse(list);
-                                        return list.stream();
-                                    }))
-                    .collect(Collectors.joining());
-        }
-
-        private String renderAlertsList() {
-            var alerts = activeAlertsSupplier.get();
-            if (alerts.isEmpty()) {
-                return "<div class=\"text-gray-400 text-sm text-center py-8\" id=\"no-alerts-placeholder\">All systems nominal. No anomalies detected.</div>";
-            }
-            // Reverse list to display newest first
-            return alerts.stream()
-                    .map(HubServer::renderAlertCard)
-                    .collect(
-                            Collectors.collectingAndThen(
-                                    Collectors.toList(),
-                                    list -> {
-                                        Collections.reverse(list);
-                                        return list.stream();
-                                    }))
-                    .collect(Collectors.joining());
-        }
-    }
-
-    private static class SseHandler implements HttpHandler {
-        private final List<PrintWriter> sseClients;
-
-        public SseHandler(List<PrintWriter> sseClients) {
-            this.sseClients = Objects.requireNonNull(sseClients, "sseClients list cannot be null");
-        }
-
-        @Override
-        public void handle(HttpExchange exchange) throws IOException {
-            if (!"GET".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(405, -1);
-                return;
-            }
-
-            exchange.getResponseHeaders().set("Content-Type", "text/event-stream");
-            exchange.getResponseHeaders().set("Cache-Control", "no-cache");
-            exchange.getResponseHeaders().set("Connection", "keep-alive");
-            exchange.sendResponseHeaders(200, 0);
-
-            var writer = new PrintWriter(exchange.getResponseBody(), true, StandardCharsets.UTF_8);
-            sseClients.add(writer);
-
-            writer.printf("event: ping%ndata: connection established%n%n");
-            writer.flush();
-        }
-    }
-
-    private static class SimulatorStartHandler implements HttpHandler {
-        private final Runnable simulatorStarter;
-
-        public SimulatorStartHandler(Runnable simulatorStarter) {
-            this.simulatorStarter =
-                    Objects.requireNonNull(simulatorStarter, "Simulator starter cannot be null");
-        }
-
-        @Override
-        public void handle(HttpExchange exchange) throws IOException {
-            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(405, -1);
-                return;
-            }
-
-            simulatorStarter.run();
-
-            // Return updated control panel fragment, plus the status badge OOB update
-            var response = renderControlsPanel(true) + "\n" + renderStatusBadge(true);
-            var responseBytes = response.getBytes(StandardCharsets.UTF_8);
-
-            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-            exchange.sendResponseHeaders(200, responseBytes.length);
-            try (var os = exchange.getResponseBody()) {
-                os.write(responseBytes);
-            }
-        }
-    }
-
-    private static class SimulatorStopHandler implements HttpHandler {
-        private final Runnable simulatorStopper;
-
-        public SimulatorStopHandler(Runnable simulatorStopper) {
-            this.simulatorStopper =
-                    Objects.requireNonNull(simulatorStopper, "Simulator stopper cannot be null");
-        }
-
-        @Override
-        public void handle(HttpExchange exchange) throws IOException {
-            if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-                exchange.sendResponseHeaders(405, -1);
-                return;
-            }
-
-            simulatorStopper.run();
-
-            // Return updated control panel fragment, plus the status badge OOB update
-            var response = renderControlsPanel(false) + "\n" + renderStatusBadge(false);
-            var responseBytes = response.getBytes(StandardCharsets.UTF_8);
-
-            exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
-            exchange.sendResponseHeaders(200, responseBytes.length);
-            try (var os = exchange.getResponseBody()) {
-                os.write(responseBytes);
-            }
-        }
     }
 }

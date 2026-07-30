@@ -3,10 +3,14 @@ package org.acme;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class TelemetryAnalyzer {
 
@@ -18,6 +22,21 @@ public final class TelemetryAnalyzer {
     private final List<Alert> activeAlerts = new CopyOnWriteArrayList<>();
     private final List<Consumer<Result<SensorReading, Alert>>> listeners =
             new CopyOnWriteArrayList<>();
+
+    private final BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector;
+    private final Function<double[], Double> predictor;
+
+    public TelemetryAnalyzer() {
+        this(AnomalyDetector::detect, VectorPredictor::predictNextValue);
+    }
+
+    public TelemetryAnalyzer(
+            BiFunction<SensorReading, Double, Optional<Alert>> anomalyDetector,
+            Function<double[], Double> predictor) {
+        this.anomalyDetector =
+                Objects.requireNonNull(anomalyDetector, "anomalyDetector cannot be null");
+        this.predictor = Objects.requireNonNull(predictor, "predictor cannot be null");
+    }
 
     /**
      * Ingests and analyzes a sensor reading. Calculates the moving average, checks for anomalies,
@@ -52,7 +71,7 @@ public final class TelemetryAnalyzer {
         }
 
         // Run anomaly detection
-        var alertOpt = AnomalyDetector.detect(reading, movingAvg);
+        var alertOpt = anomalyDetector.apply(reading, movingAvg);
 
         Result<SensorReading, Alert> result;
         if (alertOpt.isPresent()) {
@@ -111,7 +130,7 @@ public final class TelemetryAnalyzer {
         }
         synchronized (history) {
             var arr = history.stream().mapToDouble(Double::doubleValue).toArray();
-            return VectorPredictor.predictNextValue(arr);
+            return predictor.apply(arr);
         }
     }
 

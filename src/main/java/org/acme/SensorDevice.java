@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
 
-public final class SensorDevice {
+public class SensorDevice {
     private final String id;
     private final SensorType type;
     private final long intervalMillis;

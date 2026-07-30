@@ -49,15 +49,14 @@ public final class App {
             LOGGER.log(Level.INFO, "Open your browser and navigate to: http://localhost:{0}", port);
 
             // Add shutdown hook for graceful termination
-            Runtime.getRuntime()
-                    .addShutdownHook(
-                            new Thread(
-                                    () -> {
-                                        LOGGER.log(Level.INFO, "Shutting down Smart Hub...");
-                                        simulator.stop();
-                                        server.stop();
-                                        LOGGER.log(Level.INFO, "Graceful shutdown complete.");
-                                    }));
+            Runnable shutdownAction =
+                    () -> {
+                        LOGGER.log(Level.INFO, "Shutting down Smart Hub...");
+                        simulator.stop();
+                        server.stop();
+                        LOGGER.log(Level.INFO, "Graceful shutdown complete.");
+                    };
+            Runtime.getRuntime().addShutdownHook(new Thread(shutdownAction));
 
             // Block main thread to keep running
             Thread.currentThread().join();

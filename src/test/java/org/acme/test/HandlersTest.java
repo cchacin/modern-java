@@ -1,0 +1,379 @@
+package org.acme.test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.PrintWriter;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.acme.Alert;
+import org.acme.SensorReading;
+import org.acme.SensorType;
+import org.acme.SimulatorStartHandler;
+import org.acme.SimulatorStopHandler;
+import org.acme.SseHandler;
+import org.acme.StaticFileHandler;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class HandlersTest {
+
+    @Nested
+    class SseHandlerTests {
+        @Test
+        void shouldRejectNonGetRequests() throws Exception {
+            var clients = new ArrayList<PrintWriter>();
+            var handler = new SseHandler(clients);
+            var exchange = new FakeHttpExchange("POST", "/sse");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+            assertThat(clients).isEmpty();
+        }
+
+        @Test
+        void shouldAcceptGetRequestAndRegisterClient() throws Exception {
+            var clients = new ArrayList<PrintWriter>();
+            var handler = new SseHandler(clients);
+            var exchange = new FakeHttpExchange("GET", "/sse");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/event-stream");
+            assertThat(exchange.getResponseHeaders().getFirst("Cache-Control"))
+                    .isEqualTo("no-cache");
+            assertThat(exchange.getResponseHeaders().getFirst("Connection"))
+                    .isEqualTo("keep-alive");
+            assertThat(clients).hasSize(1);
+            assertThat(exchange.getResponseString())
+                    .contains("event: ping")
+                    .contains("data: connection established");
+        }
+    }
+
+    @Nested
+    class SimulatorStartHandlerTests {
+        @Test
+        void shouldRejectNonPostRequests() throws Exception {
+            var started = new AtomicBoolean(false);
+            var handler = new SimulatorStartHandler(() -> started.set(true));
+            var exchange = new FakeHttpExchange("GET", "/simulator/start");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+            assertThat(started.get()).isFalse();
+        }
+
+        @Test
+        void shouldRunStarterAndReturnHtmlBadge() throws Exception {
+            var started = new AtomicBoolean(false);
+            var handler = new SimulatorStartHandler(() -> started.set(true));
+            var exchange = new FakeHttpExchange("POST", "/simulator/start");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(started.get()).isTrue();
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+            assertThat(exchange.getResponseString())
+                    .contains("btn-stop")
+                    .contains("Connected & Active");
+        }
+    }
+
+    @Nested
+    class SimulatorStopHandlerTests {
+        @Test
+        void shouldRejectNonPostRequests() throws Exception {
+            var stopped = new AtomicBoolean(false);
+            var handler = new SimulatorStopHandler(() -> stopped.set(true));
+            var exchange = new FakeHttpExchange("GET", "/simulator/stop");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+            assertThat(stopped.get()).isFalse();
+        }
+
+        @Test
+        void shouldRunStopperAndReturnHtmlBadge() throws Exception {
+            var stopped = new AtomicBoolean(false);
+            var handler = new SimulatorStopHandler(() -> stopped.set(true));
+            var exchange = new FakeHttpExchange("POST", "/simulator/stop");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(stopped.get()).isTrue();
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+            assertThat(exchange.getResponseString())
+                    .contains("btn-start")
+                    .contains("Connected & Idle");
+        }
+    }
+
+    @Nested
+    class StaticFileHandlerTests {
+        @Test
+        void shouldRejectNonGetRequests() throws Exception {
+            var handler =
+                    new StaticFileHandler(
+                            ArrayList::new,
+                            id -> 0.0,
+                            id -> 0.0,
+                            (id, pts) -> new double[0],
+                            ArrayList::new,
+                            () -> false);
+            var exchange = new FakeHttpExchange("POST", "/");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+        }
+
+        @Test
+        void shouldReturn404ForUnknownFile() throws Exception {
+            var handler =
+                    new StaticFileHandler(
+                            ArrayList::new,
+                            id -> 0.0,
+                            id -> 0.0,
+                            (id, pts) -> new double[0],
+                            ArrayList::new,
+                            () -> false);
+            var exchange = new FakeHttpExchange("GET", "/does-not-exist.html");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(404);
+        }
+
+        @Test
+        void shouldServeStaticCssFile() throws Exception {
+            var handler =
+                    new StaticFileHandler(
+                            ArrayList::new,
+                            id -> 0.0,
+                            id -> 0.0,
+                            (id, pts) -> new double[0],
+                            ArrayList::new,
+                            () -> false);
+            var exchange = new FakeHttpExchange("GET", "/style.css");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/css; charset=utf-8");
+        }
+
+        @Test
+        void shouldRenderIndexHtmlWithEmptyData() throws Exception {
+            var handler =
+                    new StaticFileHandler(
+                            ArrayList::new,
+                            id -> Double.NaN,
+                            id -> Double.NaN,
+                            (id, pts) -> new double[0],
+                            ArrayList::new,
+                            () -> false);
+            var exchange = new FakeHttpExchange("GET", "/");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+
+            var response = exchange.getResponseString();
+            assertThat(response).contains("Connected & Idle");
+            assertThat(response).contains("Waiting for data stream...");
+            assertThat(response).contains("All systems nominal. No anomalies detected.");
+        }
+
+        @Test
+        void shouldRenderIndexHtmlWithActiveDataAndTrendArrows() throws Exception {
+            var readings =
+                    List.of(
+                            new SensorReading(
+                                    "living-room-temp",
+                                    SensorType.TEMPERATURE,
+                                    22.5,
+                                    Instant.now()),
+                            new SensorReading(
+                                    "kitchen-temp", SensorType.TEMPERATURE, 24.1, Instant.now()),
+                            new SensorReading(
+                                    "bathroom-humidity", SensorType.HUMIDITY, 55.0, Instant.now()),
+                            new SensorReading(
+                                    "main-power-meter",
+                                    SensorType.POWER_CONSUMPTION,
+                                    350.0,
+                                    Instant.now()),
+                            new SensorReading(
+                                    "living-room-aqi",
+                                    SensorType.AIR_QUALITY,
+                                    42.0,
+                                    Instant.now()));
+
+            var alerts =
+                    List.of(
+                            new Alert(
+                                    "living-room-temp",
+                                    SensorType.TEMPERATURE,
+                                    "Temp spike!",
+                                    Instant.now()));
+
+            var handler =
+                    new StaticFileHandler(
+                            () -> readings,
+                            id -> {
+                                if (id.equals("living-room-temp")) return 22.0;
+                                if (id.equals("kitchen-temp")) return 24.0;
+                                return 50.0;
+                            },
+                            id -> {
+                                // Return higher prediction to trigger rising trend arrows
+                                if (id.equals("living-room-temp"))
+                                    return 25.0; // Temp rising (orange)
+                                if (id.equals("kitchen-temp")) return 20.0; // Temp falling (blue)
+                                if (id.equals("bathroom-humidity"))
+                                    return 60.0; // Humidity rising (blue)
+                                if (id.equals("main-power-meter"))
+                                    return 400.0; // Power rising (yellow)
+                                if (id.equals("living-room-aqi")) return 80.0; // AQI rising (red)
+                                return 0.0;
+                            },
+                            (id, pts) -> new double[] {20.0, 21.0, 22.0},
+                            () -> alerts,
+                            () -> true);
+            var exchange = new FakeHttpExchange("GET", "/index.html");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+
+            var response = exchange.getResponseString();
+            assertThat(response).contains("Connected & Active");
+            // Values check
+            assertThat(response).contains("22.5");
+            assertThat(response).contains("24.1");
+            assertThat(response).contains("55.0");
+            assertThat(response).contains("350.0");
+            assertThat(response).contains("42.0");
+
+            // Averages check
+            assertThat(response).contains("22.0");
+            assertThat(response).contains("24.0");
+
+            // Trend checks (rising/falling HTML elements)
+            assertThat(response).contains("text-orange-500 animate-pulse"); // TEMPERATURE rising
+            assertThat(response)
+                    .contains("text-blue-500 animate-pulse"); // TEMPERATURE falling or HUMIDITY
+            // rising
+            assertThat(response).contains("text-yellow-500 animate-pulse"); // POWER rising
+            assertThat(response).contains("text-red-500 animate-pulse"); // AQI rising
+
+            // Alerts check
+            assertThat(response).contains("Temp spike!");
+            assertThat(response).doesNotContain("no-alerts-placeholder");
+        }
+
+        @Test
+        void shouldRenderFallingTrendsCorrectly() throws Exception {
+            var readings =
+                    List.of(
+                            new SensorReading(
+                                    "bathroom-humidity", SensorType.HUMIDITY, 55.0, Instant.now()),
+                            new SensorReading(
+                                    "main-power-meter",
+                                    SensorType.POWER_CONSUMPTION,
+                                    350.0,
+                                    Instant.now()),
+                            new SensorReading(
+                                    "living-room-aqi",
+                                    SensorType.AIR_QUALITY,
+                                    42.0,
+                                    Instant.now()));
+
+            var handler =
+                    new StaticFileHandler(
+                            () -> readings,
+                            id -> 50.0,
+                            id -> {
+                                // Return lower prediction to trigger falling trend arrows
+                                if (id.equals("bathroom-humidity"))
+                                    return 40.0; // Humidity falling (emerald)
+                                if (id.equals("main-power-meter"))
+                                    return 200.0; // Power falling (gray)
+                                if (id.equals("living-room-aqi"))
+                                    return 20.0; // AQI falling (emerald)
+                                return 0.0;
+                            },
+                            (id, pts) -> new double[] {20.0, 21.0, 22.0},
+                            ArrayList::new,
+                            () -> true);
+            var exchange = new FakeHttpExchange("GET", "/index.html");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+
+            var response = exchange.getResponseString();
+            assertThat(response)
+                    .contains("text-emerald-500 animate-pulse"); // HUMIDITY / AQI falling
+            assertThat(response).contains("text-gray-500 animate-pulse"); // POWER falling
+        }
+
+        @Test
+        void shouldHandleVariousContentTypesAndCloseMatches() throws Exception {
+            var handler =
+                    new StaticFileHandler(
+                            () ->
+                                    List.of(
+                                            new SensorReading(
+                                                    "living-room-temp",
+                                                    SensorType.TEMPERATURE,
+                                                    22.0,
+                                                    Instant.now())),
+                            id -> 0.0,
+                            id -> 22.01, // Difference is 0.01 (< 0.05) -> should trigger trend
+                            // arrow →
+                            (id, pts) -> new double[0],
+                            ArrayList::new,
+                            () -> false);
+
+            // Test close match prediction
+            var exchangeIndex = new FakeHttpExchange("GET", "/");
+            handler.handle(exchangeIndex);
+            assertThat(exchangeIndex.getResponseString()).contains("text-gray-400\">→</span>");
+
+            // Test HTML file extension from static route
+            var exchangeHtml = new FakeHttpExchange("GET", "/alert_card.html");
+            handler.handle(exchangeHtml);
+            assertThat(exchangeHtml.getResponseCode()).isEqualTo(200);
+            assertThat(exchangeHtml.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+
+            // Test JS file extension
+            var exchangeJs = new FakeHttpExchange("GET", "/vendor/htmx.min.js");
+            handler.handle(exchangeJs);
+            assertThat(exchangeJs.getResponseCode()).isEqualTo(200);
+            assertThat(exchangeJs.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/javascript; charset=utf-8");
+
+            // Test PNG file extension
+            var exchangePng = new FakeHttpExchange("GET", "/favicon.png");
+            handler.handle(exchangePng);
+            assertThat(exchangePng.getResponseCode()).isEqualTo(200);
+            assertThat(exchangePng.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("image/png");
+        }
+    }
+}
