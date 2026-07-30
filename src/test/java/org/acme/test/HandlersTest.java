@@ -1,7 +1,5 @@
 package org.acme.test;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.io.PrintWriter;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -17,10 +15,11 @@ import org.acme.SimulatorStartHandler;
 import org.acme.SimulatorStopHandler;
 import org.acme.SseHandler;
 import org.acme.StaticFileHandler;
+import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class HandlersTest {
+class HandlersTest implements WithAssertions {
 
     @Nested
     class SseHandlerTests {

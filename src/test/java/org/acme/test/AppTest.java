@@ -1,14 +1,13 @@
 package org.acme.test;
 
-import static org.assertj.core.api.Assertions.assertThatCode;
-
 import java.net.ServerSocket;
 import java.util.List;
 import org.acme.App;
+import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class AppTest {
+class AppTest implements WithAssertions {
 
     @Nested
     class MainMethodPermutations {

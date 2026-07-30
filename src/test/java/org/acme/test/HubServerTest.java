@@ -1,8 +1,5 @@
 package org.acme.test;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -17,10 +14,11 @@ import org.acme.HubServer;
 import org.acme.Result;
 import org.acme.SensorReading;
 import org.acme.SensorType;
+import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class HubServerTest {
+class HubServerTest implements WithAssertions {
 
     private HubServer createTestServer(
             double predictedVal, Supplier<List<SensorReading>> readingsSupplier) {

@@ -1,7 +1,5 @@
 package org.acme.test;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 import java.time.Instant;
 import java.util.List;
 import org.acme.AlertSeverity;
@@ -10,10 +8,11 @@ import org.acme.HazardEngine;
 import org.acme.HazardType;
 import org.acme.SensorReading;
 import org.acme.SensorType;
+import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class HazardEngineTest {
+class HazardEngineTest implements WithAssertions {
 
     @Nested
     class CompoundHazardEvaluations {
