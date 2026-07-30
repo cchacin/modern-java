@@ -1,8 +1,8 @@
-<div class="bg-red-500/5 border border-red-500/20 rounded-xl p-4 text-sm flex flex-col gap-2 animate-[slideIn_0.3s_ease-out]">
-    <div class="flex justify-between text-red-500 font-semibold text-xs uppercase tracking-wider">
+<div class="bg-red-500/10 border border-red-500/30 rounded-xl p-4 text-sm flex flex-col gap-2 animate-[slideIn_0.3s_ease-out] shadow-[0_0_15px_rgba(239,68,68,0.15)]">
+    <div class="flex justify-between text-red-400 font-semibold text-xs font-mono uppercase tracking-wider">
         <span>${sensor_id}</span>
-        <span>Anomaly</span>
+        <span class="px-2 py-0.5 rounded bg-red-500/20 text-red-300">Anomaly</span>
     </div>
-    <div class="text-red-300 leading-relaxed">${message}</div>
-    <div class="text-xs text-gray-400 text-right">${time}</div>
+    <div class="text-red-200 leading-relaxed font-sans text-sm">${message}</div>
+    <div class="text-xs font-mono text-gray-400 text-right">${time}</div>
 </div>

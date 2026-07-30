@@ -12,6 +12,7 @@ import java.util.Optional;
 import java.util.Queue;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.StructuredTaskScope;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -108,7 +109,6 @@ public final class TelemetryAnalyzer {
      * @return a Success containing the reading, or a Failure containing the Alert if anomalous
      */
     public Result<SensorReading, Alert> analyze(SensorReading reading) {
-        readingPersister.accept(reading);
         recentReadings.add(reading);
         // Clean up excess global history to prevent memory leak
         if (recentReadings.size() > 500) {
@@ -175,7 +175,6 @@ public final class TelemetryAnalyzer {
         Result<SensorReading, Alert> result;
         if (alertOpt.isPresent()) {
             var alert = alertOpt.get();
-            alertPersister.accept(alert);
             activeAlerts.add(alert);
             if (activeAlerts.size() > 100) {
                 activeAlerts.removeFirst();
@@ -185,15 +184,33 @@ public final class TelemetryAnalyzer {
             result = Result.success(reading);
         }
 
-        // Notify listeners
-        listeners.forEach(
-                listener -> {
-                    try {
-                        listener.accept(result);
-                    } catch (Exception e) {
-                        // Ignore listener errors
-                    }
-                });
+        // Parallel non-blocking side-effect execution (Database Persistence & SSE Listeners) via
+        // StructuredTaskScope
+        try (var scope = StructuredTaskScope.open(StructuredTaskScope.Joiner.awaitAll())) {
+            scope.fork(
+                    () -> {
+                        readingPersister.accept(reading);
+                        if (result instanceof Result.Failure<SensorReading, Alert>(var alert)) {
+                            alertPersister.accept(alert);
+                        }
+                        return null;
+                    });
+
+            scope.fork(
+                    () -> {
+                        listeners.forEach(
+                                listener -> {
+                                    try {
+                                        listener.accept(result);
+                                    } catch (Exception ignored) {
+                                    }
+                                });
+                        return null;
+                    });
+            scope.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
 
         return result;
     }
@@ -204,20 +221,35 @@ public final class TelemetryAnalyzer {
 
     public Result<SensorReading, Alert> recordAlert(Alert alert) {
         Objects.requireNonNull(alert, "Alert cannot be null");
-        alertPersister.accept(alert);
         activeAlerts.add(alert);
         if (activeAlerts.size() > 100) {
             activeAlerts.removeFirst();
         }
         var result = Result.<SensorReading, Alert>failure(alert);
-        listeners.forEach(
-                listener -> {
-                    try {
-                        listener.accept(result);
-                    } catch (Exception e) {
-                        // Ignore listener errors
-                    }
-                });
+
+        try (var scope = StructuredTaskScope.open(StructuredTaskScope.Joiner.awaitAll())) {
+            scope.fork(
+                    () -> {
+                        alertPersister.accept(alert);
+                        return null;
+                    });
+
+            scope.fork(
+                    () -> {
+                        listeners.forEach(
+                                listener -> {
+                                    try {
+                                        listener.accept(result);
+                                    } catch (Exception ignored) {
+                                    }
+                                });
+                        return null;
+                    });
+            scope.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
         return result;
     }
 

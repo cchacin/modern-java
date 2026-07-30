@@ -204,5 +204,21 @@ class TelemetryAnalyzerTest implements WithAssertions {
             assertThat(readerCalled.get()).isTrue();
             assertThat(writerCalled.get()).isTrue();
         }
+
+        @Test
+        void shouldRecordAlertAndIgnoreListenerExceptions() {
+            var analyzer = new TelemetryAnalyzer();
+            analyzer.addListener(
+                    result -> {
+                        throw new RuntimeException("Listener error in recordAlert");
+                    });
+
+            var alert =
+                    new Alert("sensor-1", SensorType.TEMPERATURE, "Manual alert", Instant.now());
+            var result = analyzer.recordAlert(alert);
+
+            assertThat(result).isInstanceOf(Result.Failure.class);
+            assertThat(analyzer.getActiveAlerts()).contains(alert);
+        }
     }
 }

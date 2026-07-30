@@ -43,7 +43,8 @@ public final class App {
                         simulator::isRunning,
                         simulator::start,
                         simulator::stop,
-                        simulator::injectFault);
+                        simulator::injectFault,
+                        analyzer::analyze);
 
         analyzer.addListener(server::onIngestionEvent);
 

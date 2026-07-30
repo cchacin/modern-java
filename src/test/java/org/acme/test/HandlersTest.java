@@ -15,6 +15,7 @@ import org.acme.SimulatorStartHandler;
 import org.acme.SimulatorStopHandler;
 import org.acme.SseHandler;
 import org.acme.StaticFileHandler;
+import org.acme.TelemetryIngestionHandler;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -406,6 +407,149 @@ class HandlersTest implements WithAssertions {
             assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
                     .isEqualTo("text/html; charset=utf-8");
             assertThat(exchange.getResponseString()).contains("Fault injected: TEMP_SPIKE");
+        }
+    }
+
+    @Nested
+    class TelemetryIngestionHandlerTests {
+
+        @Test
+        void shouldRejectNullConsumerInConstructor() {
+            assertThatThrownBy(() -> new TelemetryIngestionHandler(null))
+                    .isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
+        void shouldRejectNonPostRequests() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+            var exchange = new FakeHttpExchange("GET", "/api/telemetry");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+            assertThat(ingested.get()).isNull();
+        }
+
+        @Test
+        void shouldRejectEmptyOrMalformedPayloads() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+
+            var exchangeEmpty = new FakeHttpExchange("POST", "/api/telemetry");
+            handler.handle(exchangeEmpty);
+            assertThat(exchangeEmpty.getResponseCode()).isEqualTo(400);
+
+            var exchangeInvalidJson = new FakeHttpExchange("POST", "/api/telemetry");
+            exchangeInvalidJson.setRequestBody("{\"sensorId\":\"\"}");
+            handler.handle(exchangeInvalidJson);
+            assertThat(exchangeInvalidJson.getResponseCode()).isEqualTo(400);
+
+            assertThat(ingested.get()).isNull();
+        }
+
+        @Test
+        void shouldRejectUnknownSensorType() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+
+            var exchange = new FakeHttpExchange("POST", "/api/telemetry");
+            exchange.setRequestBody(
+                    "{\"sensorId\":\"esp32-1\",\"type\":\"UNKNOWN_TYPE\",\"value\":24.5}");
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(400);
+            assertThat(exchange.getResponseString()).contains("Unknown sensor type");
+            assertThat(ingested.get()).isNull();
+        }
+
+        @Test
+        void shouldAcceptValidJsonPayloadAndIngestReading() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+
+            var exchange = new FakeHttpExchange("POST", "/api/telemetry");
+            exchange.setRequestBody(
+                    "{\"sensorId\":\"esp32-living-room\",\"type\":\"TEMPERATURE\",\"value\":24.5}");
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(ingested.get()).isNotNull();
+            assertThat(ingested.get().sensorId()).isEqualTo("esp32-living-room");
+            assertThat(ingested.get().type()).isEqualTo(SensorType.TEMPERATURE);
+            assertThat(ingested.get().value()).isEqualTo(24.5);
+            assertThat(exchange.getResponseString()).contains("esp32-living-room");
+        }
+
+        @Test
+        void shouldAcceptValidFormUrlEncodedPayload() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+
+            var exchange = new FakeHttpExchange("POST", "/api/telemetry");
+            exchange.setRequestBody("sensorId=shelly-power-1&type=POWER_CONSUMPTION&value=1450.0");
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(ingested.get()).isNotNull();
+            assertThat(ingested.get().sensorId()).isEqualTo("shelly-power-1");
+            assertThat(ingested.get().type()).isEqualTo(SensorType.POWER_CONSUMPTION);
+            assertThat(ingested.get().value()).isEqualTo(1450.0);
+        }
+
+        @Test
+        void shouldReturnHtmlResponseWhenAcceptHeaderContainsHtml() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+
+            var exchange = new FakeHttpExchange("POST", "/api/telemetry");
+            exchange.getRequestHeaders().set("Accept", "text/html,application/xhtml+xml");
+            exchange.setRequestBody(
+                    "{\"sensorId\":\"esp32-living-room\",\"type\":\"TEMPERATURE\",\"value\":24.5}");
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+            assertThat(exchange.getResponseString()).contains("esp32-living-room");
+        }
+
+        @Test
+        void shouldHandleFormUrlEncodedValidationErrors() throws Exception {
+            var ingested = new AtomicReference<SensorReading>();
+            var handler = new TelemetryIngestionHandler(ingested::set);
+
+            // Invalid type
+            var ex1 = new FakeHttpExchange("POST", "/api/telemetry");
+            ex1.setRequestBody("sensorId=s1&type=BAD_TYPE&value=10.0");
+            handler.handle(ex1);
+            assertThat(ex1.getResponseCode()).isEqualTo(400);
+
+            // Invalid number
+            var ex2 = new FakeHttpExchange("POST", "/api/telemetry");
+            ex2.setRequestBody("sensorId=s1&type=TEMPERATURE&value=not_a_number");
+            handler.handle(ex2);
+            assertThat(ex2.getResponseCode()).isEqualTo(400);
+
+            // Missing sensorId
+            var ex3 = new FakeHttpExchange("POST", "/api/telemetry");
+            ex3.setRequestBody("type=TEMPERATURE&value=20.0");
+            handler.handle(ex3);
+            assertThat(ex3.getResponseCode()).isEqualTo(400);
+
+            // Missing type
+            var ex4 = new FakeHttpExchange("POST", "/api/telemetry");
+            ex4.setRequestBody("sensorId=s1&value=20.0");
+            handler.handle(ex4);
+            assertThat(ex4.getResponseCode()).isEqualTo(400);
+
+            // Missing value
+            var ex5 = new FakeHttpExchange("POST", "/api/telemetry");
+            ex5.setRequestBody("sensorId=s1&type=TEMPERATURE");
+            handler.handle(ex5);
+            assertThat(ex5.getResponseCode()).isEqualTo(400);
+
+            assertThat(ingested.get()).isNull();
         }
     }
 }

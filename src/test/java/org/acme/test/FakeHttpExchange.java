@@ -54,9 +54,17 @@ public class FakeHttpExchange extends HttpExchange {
         // No-op
     }
 
+    private byte[] requestBodyBytes = new byte[0];
+
+    public void setRequestBody(String body) {
+        if (body != null) {
+            this.requestBodyBytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
     @Override
     public InputStream getRequestBody() {
-        throw new UnsupportedOperationException();
+        return new java.io.ByteArrayInputStream(requestBodyBytes);
     }
 
     @Override

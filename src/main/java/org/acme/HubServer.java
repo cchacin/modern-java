@@ -34,6 +34,7 @@ public final class HubServer {
     private final Runnable simulatorStarter;
     private final Runnable simulatorStopper;
     private final Consumer<FaultType> faultInjector;
+    private final Consumer<SensorReading> telemetryIngestor;
     private HttpServer server;
     private final List<PrintWriter> sseClients = new CopyOnWriteArrayList<>();
 
@@ -72,6 +73,27 @@ public final class HubServer {
             Function<String, Double> movingAverageCalculator,
             Function<String, Double> predictionCalculator,
             BiFunction<String, Integer, double[]> recentHistorySupplier,
+            Supplier<List<Alert>> activeAlertsSupplier) {
+        this(
+                port,
+                recentReadingsSupplier,
+                movingAverageCalculator,
+                predictionCalculator,
+                recentHistorySupplier,
+                activeAlertsSupplier,
+                () -> false,
+                () -> {},
+                () -> {},
+                fault -> {},
+                reading -> {});
+    }
+
+    public HubServer(
+            int port,
+            Supplier<List<SensorReading>> recentReadingsSupplier,
+            Function<String, Double> movingAverageCalculator,
+            Function<String, Double> predictionCalculator,
+            BiFunction<String, Integer, double[]> recentHistorySupplier,
             Supplier<List<Alert>> activeAlertsSupplier,
             BooleanSupplier simulatorRunningChecker,
             Runnable simulatorStarter,
@@ -86,7 +108,8 @@ public final class HubServer {
                 simulatorRunningChecker,
                 simulatorStarter,
                 simulatorStopper,
-                fault -> {});
+                fault -> {},
+                reading -> {});
     }
 
     public HubServer(
@@ -100,6 +123,32 @@ public final class HubServer {
             Runnable simulatorStarter,
             Runnable simulatorStopper,
             Consumer<FaultType> faultInjector) {
+        this(
+                port,
+                recentReadingsSupplier,
+                movingAverageCalculator,
+                predictionCalculator,
+                recentHistorySupplier,
+                activeAlertsSupplier,
+                simulatorRunningChecker,
+                simulatorStarter,
+                simulatorStopper,
+                faultInjector,
+                reading -> {});
+    }
+
+    public HubServer(
+            int port,
+            Supplier<List<SensorReading>> recentReadingsSupplier,
+            Function<String, Double> movingAverageCalculator,
+            Function<String, Double> predictionCalculator,
+            BiFunction<String, Integer, double[]> recentHistorySupplier,
+            Supplier<List<Alert>> activeAlertsSupplier,
+            BooleanSupplier simulatorRunningChecker,
+            Runnable simulatorStarter,
+            Runnable simulatorStopper,
+            Consumer<FaultType> faultInjector,
+            Consumer<SensorReading> telemetryIngestor) {
         this.port = port;
         this.recentReadingsSupplier =
                 Objects.requireNonNull(
@@ -122,6 +171,8 @@ public final class HubServer {
         this.simulatorStopper =
                 Objects.requireNonNull(simulatorStopper, "simulatorStopper cannot be null");
         this.faultInjector = Objects.requireNonNull(faultInjector, "faultInjector cannot be null");
+        this.telemetryIngestor =
+                Objects.requireNonNull(telemetryIngestor, "telemetryIngestor cannot be null");
     }
 
     public void onIngestionEvent(Result<SensorReading, Alert> result) {
@@ -163,6 +214,7 @@ public final class HubServer {
         server.createContext("/api/simulator/start", new SimulatorStartHandler(simulatorStarter));
         server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulatorStopper));
         server.createContext("/api/fault/inject", new FaultInjectorHandler(faultInjector));
+        server.createContext("/api/telemetry", new TelemetryIngestionHandler(telemetryIngestor));
 
         server.start();
         LOGGER.log(

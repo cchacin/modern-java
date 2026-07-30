@@ -34,10 +34,7 @@ public final class SvgSparkline {
             max += 1.0;
         }
 
-        var sb = new StringBuilder();
-        sb.append("<svg viewBox=\"0 0 120 35\" class=\"w-full h-8\" preserveAspectRatio=\"none\">");
-        sb.append("<path d=\"");
-
+        var sbPath = new StringBuilder();
         var width = 120.0;
         var height = 35.0;
         var padding = 2.0;
@@ -48,13 +45,39 @@ public final class SvgSparkline {
             var y = height - (((history[i] - min) * activeHeight) / (max - min) + padding);
 
             if (i == 0) {
-                sb.append("M ").append(String.format(Locale.US, "%.1f %.1f", x, y));
+                sbPath.append("M ").append(String.format(Locale.US, "%.1f %.1f", x, y));
             } else {
-                sb.append(" L ").append(String.format(Locale.US, "%.1f %.1f", x, y));
+                sbPath.append(" L ").append(String.format(Locale.US, "%.1f %.1f", x, y));
             }
         }
 
-        sb.append("\" fill=\"none\" stroke=\"")
+        var pathD = sbPath.toString();
+        var areaD =
+                pathD
+                        + String.format(
+                                Locale.US, " L %.1f %.1f L 0.0 %.1f Z", width, height, height);
+        var gradId = "grad-" + Math.abs(strokeColor.hashCode());
+
+        var sb = new StringBuilder();
+        sb.append("<svg viewBox=\"0 0 120 35\" class=\"w-full h-8\" preserveAspectRatio=\"none\">");
+        sb.append("<defs><linearGradient id=\"")
+                .append(gradId)
+                .append("\" x1=\"0%\" y1=\"0%\" x2=\"0%\" y2=\"100%\">");
+        sb.append("<stop offset=\"0%\" stop-color=\"")
+                .append(strokeColor)
+                .append("\" stop-opacity=\"0.35\" />");
+        sb.append("<stop offset=\"100%\" stop-color=\"")
+                .append(strokeColor)
+                .append("\" stop-opacity=\"0.0\" />");
+        sb.append("</linearGradient></defs>");
+        sb.append("<path d=\"")
+                .append(areaD)
+                .append("\" fill=\"url(#")
+                .append(gradId)
+                .append(")\" stroke=\"none\" />");
+        sb.append("<path d=\"")
+                .append(pathD)
+                .append("\" fill=\"none\" stroke=\"")
                 .append(strokeColor)
                 .append("\" stroke-width=\"1.5\" />");
         sb.append("</svg>");

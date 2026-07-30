@@ -303,5 +303,25 @@ class HubServerIT implements WithAssertions {
             assertThat(stopRes.body()).contains("Connected & Idle");
             assertThat(simulator.isRunning()).isFalse();
         }
+
+        @Test
+        void shouldAcceptRealDeviceTelemetryViaPostEndpoint() throws Exception {
+            var port = server.getPort();
+
+            var jsonPayload =
+                    "{\"sensorId\":\"esp32-bedroom-temp\",\"type\":\"TEMPERATURE\",\"value\":25.4}";
+            var response =
+                    client.send(
+                            HttpRequest.newBuilder()
+                                    .uri(URI.create("http://localhost:" + port + "/api/telemetry"))
+                                    .header("Content-Type", "application/json")
+                                    .POST(HttpRequest.BodyPublishers.ofString(jsonPayload))
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(response.body()).contains("esp32-bedroom-temp");
+            assertThat(response.body()).contains("TEMPERATURE");
+        }
     }
 }
