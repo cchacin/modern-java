@@ -3,6 +3,11 @@ package org.acme;
 import java.io.IOException;
 import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
+import org.acme.analysis.*;
+import org.acme.model.*;
+import org.acme.simulator.*;
+import org.acme.storage.*;
+import org.acme.web.*;
 
 public final class App {
 

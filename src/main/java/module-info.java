@@ -5,4 +5,9 @@ module org.acme {
     requires jdk.incubator.vector;
 
     exports org.acme;
+    exports org.acme.analysis;
+    exports org.acme.model;
+    exports org.acme.simulator;
+    exports org.acme.storage;
+    exports org.acme.web;
 }

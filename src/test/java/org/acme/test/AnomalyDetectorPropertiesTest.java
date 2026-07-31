@@ -4,9 +4,11 @@ import java.time.Instant;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.DoubleRange;
-import org.acme.AnomalyDetector;
-import org.acme.SensorReading;
-import org.acme.SensorType;
+import org.acme.analysis.*;
+import org.acme.model.*;
+import org.acme.simulator.*;
+import org.acme.storage.*;
+import org.acme.web.*;
 import org.assertj.core.api.WithAssertions;
 
 class AnomalyDetectorPropertiesTest implements WithAssertions {

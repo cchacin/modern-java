@@ -9,6 +9,11 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import org.acme.analysis.*;
+import org.acme.model.*;
+import org.acme.simulator.*;
+import org.acme.storage.*;
+import org.acme.web.*;
 
 public class FakeHttpExchange extends HttpExchange {
     private final String method;

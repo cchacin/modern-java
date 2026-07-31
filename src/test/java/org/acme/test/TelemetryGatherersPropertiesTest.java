@@ -7,7 +7,11 @@ import net.jqwik.api.Property;
 import net.jqwik.api.constraints.DoubleRange;
 import net.jqwik.api.constraints.IntRange;
 import net.jqwik.api.constraints.Size;
-import org.acme.TelemetryGatherers;
+import org.acme.analysis.*;
+import org.acme.model.*;
+import org.acme.simulator.*;
+import org.acme.storage.*;
+import org.acme.web.*;
 import org.assertj.core.api.WithAssertions;
 
 class TelemetryGatherersPropertiesTest implements WithAssertions {

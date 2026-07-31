@@ -6,16 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import org.acme.Alert;
-import org.acme.FaultInjectorHandler;
-import org.acme.FaultType;
-import org.acme.SensorReading;
-import org.acme.SensorType;
-import org.acme.SimulatorStartHandler;
-import org.acme.SimulatorStopHandler;
-import org.acme.SseHandler;
-import org.acme.StaticFileHandler;
-import org.acme.TelemetryIngestionHandler;
+import org.acme.analysis.*;
+import org.acme.model.*;
+import org.acme.simulator.*;
+import org.acme.storage.*;
+import org.acme.web.*;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -557,7 +552,7 @@ class HandlersTest implements WithAssertions {
     class SensorHistoryHandlerTests {
         @Test
         void shouldRejectNonGetRequests() throws Exception {
-            var handler = new org.acme.SensorHistoryHandler((id, limit) -> List.of());
+            var handler = new SensorHistoryHandler((id, limit) -> List.of());
             var exchange = new FakeHttpExchange("POST", "/api/sensor/history");
 
             handler.handle(exchange);
@@ -568,7 +563,7 @@ class HandlersTest implements WithAssertions {
         @Test
         void shouldRenderModalHtmlForSensorHistory() throws Exception {
             var reading = new SensorReading("temp-1", SensorType.TEMPERATURE, 25.5, Instant.now());
-            var handler = new org.acme.SensorHistoryHandler((id, limit) -> List.of(reading));
+            var handler = new SensorHistoryHandler((id, limit) -> List.of(reading));
             var exchange = new FakeHttpExchange("GET", "/api/sensor/history?id=temp-1");
 
             handler.handle(exchange);
@@ -587,7 +582,7 @@ class HandlersTest implements WithAssertions {
     class ModalCloseHandlerTests {
         @Test
         void shouldRejectNonGetRequests() throws Exception {
-            var handler = new org.acme.ModalCloseHandler();
+            var handler = new ModalCloseHandler();
             var exchange = new FakeHttpExchange("POST", "/api/modal/close");
 
             handler.handle(exchange);
@@ -597,7 +592,7 @@ class HandlersTest implements WithAssertions {
 
         @Test
         void shouldReturn200EmptyBodyForClose() throws Exception {
-            var handler = new org.acme.ModalCloseHandler();
+            var handler = new ModalCloseHandler();
             var exchange = new FakeHttpExchange("GET", "/api/modal/close");
 
             handler.handle(exchange);
@@ -611,7 +606,7 @@ class HandlersTest implements WithAssertions {
     class CsvExportHandlerTests {
         @Test
         void shouldRejectNonGetRequests() throws Exception {
-            var handler = new org.acme.CsvExportHandler((id, limit) -> List.of());
+            var handler = new CsvExportHandler((id, limit) -> List.of());
             var exchange = new FakeHttpExchange("POST", "/api/export/csv");
 
             handler.handle(exchange);
@@ -623,7 +618,7 @@ class HandlersTest implements WithAssertions {
         void shouldExportTelemetryHistoryAsCsv() throws Exception {
             var now = Instant.now();
             var reading = new SensorReading("temp-1", SensorType.TEMPERATURE, 25.5, now);
-            var handler = new org.acme.CsvExportHandler((id, limit) -> List.of(reading));
+            var handler = new CsvExportHandler((id, limit) -> List.of(reading));
             var exchange = new FakeHttpExchange("GET", "/api/export/csv?id=temp-1");
 
             handler.handle(exchange);
@@ -645,7 +640,7 @@ class HandlersTest implements WithAssertions {
         void shouldRejectNullArguments() {
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             null,
                                             () -> {},
                                             type -> {},
@@ -657,7 +652,7 @@ class HandlersTest implements WithAssertions {
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             () -> {},
                                             null,
                                             type -> {},
@@ -669,7 +664,7 @@ class HandlersTest implements WithAssertions {
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             () -> {},
                                             () -> {},
                                             null,
@@ -681,7 +676,7 @@ class HandlersTest implements WithAssertions {
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             () -> {},
                                             () -> {},
                                             type -> {},
@@ -693,7 +688,7 @@ class HandlersTest implements WithAssertions {
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             () -> {},
                                             () -> {},
                                             type -> {},
@@ -705,7 +700,7 @@ class HandlersTest implements WithAssertions {
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             () -> {},
                                             () -> {},
                                             type -> {},
@@ -717,7 +712,7 @@ class HandlersTest implements WithAssertions {
                     .isInstanceOf(NullPointerException.class);
             assertThatThrownBy(
                             () ->
-                                    new org.acme.DemoScenarioHandler(
+                                    new DemoScenarioHandler(
                                             () -> {},
                                             () -> {},
                                             type -> {},
@@ -733,7 +728,7 @@ class HandlersTest implements WithAssertions {
         void shouldConstructWithSixArgsAndExecuteWithOneMsDelay() throws Exception {
             var started = new AtomicBoolean(false);
             var handler =
-                    new org.acme.DemoScenarioHandler(
+                    new DemoScenarioHandler(
                             () -> started.set(true),
                             () -> {},
                             type -> {},
@@ -756,7 +751,7 @@ class HandlersTest implements WithAssertions {
         void shouldRejectNonPostRequests() throws Exception {
             var started = new AtomicBoolean(false);
             var handler =
-                    new org.acme.DemoScenarioHandler(
+                    new DemoScenarioHandler(
                             () -> started.set(true),
                             () -> {},
                             type -> {},
@@ -781,7 +776,7 @@ class HandlersTest implements WithAssertions {
             var broadcasted = new AtomicBoolean(false);
             var injectedTypes = new ArrayList<FaultType>();
             var handler =
-                    new org.acme.DemoScenarioHandler(
+                    new DemoScenarioHandler(
                             () -> started.set(true),
                             () -> stopped.set(true),
                             injectedTypes::add,
@@ -816,7 +811,7 @@ class HandlersTest implements WithAssertions {
         @Test
         void shouldHandleInterruptedExceptionInVirtualThread() throws Exception {
             var handler =
-                    new org.acme.DemoScenarioHandler(
+                    new DemoScenarioHandler(
                             () -> {},
                             () -> {},
                             type -> {},
@@ -840,15 +835,15 @@ class HandlersTest implements WithAssertions {
     class SystemResetHandlerTests {
         @Test
         void shouldRejectNullArguments() {
-            assertThatThrownBy(() -> new org.acme.SystemResetHandler(null, () -> {}))
+            assertThatThrownBy(() -> new SystemResetHandler(null, () -> {}))
                     .isInstanceOf(NullPointerException.class);
-            assertThatThrownBy(() -> new org.acme.SystemResetHandler(type -> {}, null))
+            assertThatThrownBy(() -> new SystemResetHandler(type -> {}, null))
                     .isInstanceOf(NullPointerException.class);
         }
 
         @Test
         void shouldRejectNonPostRequests() throws Exception {
-            var handler = new org.acme.SystemResetHandler(type -> {}, () -> {});
+            var handler = new SystemResetHandler(type -> {}, () -> {});
             var exchange = new FakeHttpExchange("GET", "/api/scenario/reset");
 
             handler.handle(exchange);
@@ -860,8 +855,7 @@ class HandlersTest implements WithAssertions {
         void shouldResetFaultsClearAlertsAndReturnHtml() throws Exception {
             var faultInjected = new AtomicReference<FaultType>();
             var cleared = new AtomicBoolean(false);
-            var handler =
-                    new org.acme.SystemResetHandler(faultInjected::set, () -> cleared.set(true));
+            var handler = new SystemResetHandler(faultInjected::set, () -> cleared.set(true));
             var exchange = new FakeHttpExchange("POST", "/api/scenario/reset");
 
             handler.handle(exchange);
@@ -877,7 +871,7 @@ class HandlersTest implements WithAssertions {
     class ArchitectureModalHandlerTests {
         @Test
         void shouldRejectNonGetRequests() throws Exception {
-            var handler = new org.acme.ArchitectureModalHandler();
+            var handler = new ArchitectureModalHandler();
             var exchange = new FakeHttpExchange("POST", "/api/architecture");
 
             handler.handle(exchange);
@@ -887,7 +881,7 @@ class HandlersTest implements WithAssertions {
 
         @Test
         void shouldRenderArchitectureModalHtml() throws Exception {
-            var handler = new org.acme.ArchitectureModalHandler();
+            var handler = new ArchitectureModalHandler();
             var exchange = new FakeHttpExchange("GET", "/api/architecture");
 
             handler.handle(exchange);
