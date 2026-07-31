@@ -638,4 +638,268 @@ class HandlersTest implements WithAssertions {
             assertThat(csv).contains("temp-1,TEMPERATURE,25.50");
         }
     }
+
+    @Nested
+    class DemoScenarioHandlerTests {
+        @Test
+        void shouldRejectNullArguments() {
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            null,
+                                            () -> {},
+                                            type -> {},
+                                            () -> {},
+                                            (e, d) -> {},
+                                            () -> "",
+                                            0L,
+                                            ms -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            () -> {},
+                                            null,
+                                            type -> {},
+                                            () -> {},
+                                            (e, d) -> {},
+                                            () -> "",
+                                            0L,
+                                            ms -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            () -> {},
+                                            () -> {},
+                                            null,
+                                            () -> {},
+                                            (e, d) -> {},
+                                            () -> "",
+                                            0L,
+                                            ms -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            () -> {},
+                                            () -> {},
+                                            type -> {},
+                                            null,
+                                            (e, d) -> {},
+                                            () -> "",
+                                            0L,
+                                            ms -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            () -> {},
+                                            () -> {},
+                                            type -> {},
+                                            () -> {},
+                                            null,
+                                            () -> "",
+                                            0L,
+                                            ms -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            () -> {},
+                                            () -> {},
+                                            type -> {},
+                                            () -> {},
+                                            (e, d) -> {},
+                                            null,
+                                            0L,
+                                            ms -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(
+                            () ->
+                                    new org.acme.DemoScenarioHandler(
+                                            () -> {},
+                                            () -> {},
+                                            type -> {},
+                                            () -> {},
+                                            (e, d) -> {},
+                                            () -> "",
+                                            0L,
+                                            null))
+                    .isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
+        void shouldConstructWithSixArgsAndExecuteWithOneMsDelay() throws Exception {
+            var started = new AtomicBoolean(false);
+            var handler =
+                    new org.acme.DemoScenarioHandler(
+                            () -> started.set(true),
+                            () -> {},
+                            type -> {},
+                            () -> {},
+                            (e, d) -> {},
+                            () -> "<div id=\"controls-panel\"></div>",
+                            1L,
+                            Thread::sleep);
+            assertThat(handler).isNotNull();
+
+            var exchange = new FakeHttpExchange("POST", "/api/scenario/demo");
+            handler.handle(exchange);
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+
+            Thread.sleep(50);
+            assertThat(started.get()).isTrue();
+        }
+
+        @Test
+        void shouldRejectNonPostRequests() throws Exception {
+            var started = new AtomicBoolean(false);
+            var handler =
+                    new org.acme.DemoScenarioHandler(
+                            () -> started.set(true),
+                            () -> {},
+                            type -> {},
+                            () -> {},
+                            (e, d) -> {},
+                            () -> "",
+                            0L,
+                            ms -> {});
+            var exchange = new FakeHttpExchange("GET", "/api/scenario/demo");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+            assertThat(started.get()).isFalse();
+        }
+
+        @Test
+        void shouldTriggerDemoScenarioAndReturnHtmlBadge() throws Exception {
+            var started = new AtomicBoolean(false);
+            var stopped = new AtomicBoolean(false);
+            var cleared = new AtomicBoolean(false);
+            var broadcasted = new AtomicBoolean(false);
+            var injectedTypes = new ArrayList<FaultType>();
+            var handler =
+                    new org.acme.DemoScenarioHandler(
+                            () -> started.set(true),
+                            () -> stopped.set(true),
+                            injectedTypes::add,
+                            () -> cleared.set(true),
+                            (e, d) -> broadcasted.set(true),
+                            () -> "<div id=\"controls-panel\"></div>",
+                            0L,
+                            ms -> {});
+            var exchange = new FakeHttpExchange("POST", "/api/scenario/demo");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+            assertThat(exchange.getResponseString()).contains("Auto-Demo Running");
+
+            // Allow Virtual Thread background task to complete instant execution
+            Thread.sleep(100);
+            assertThat(started.get()).isTrue();
+            assertThat(stopped.get()).isTrue();
+            assertThat(injectedTypes)
+                    .containsExactly(
+                            FaultType.TEMP_SPIKE,
+                            FaultType.FIRE_HAZARD,
+                            FaultType.POOR_AQI,
+                            FaultType.NONE);
+            assertThat(cleared.get()).isTrue();
+            assertThat(broadcasted.get()).isTrue();
+        }
+
+        @Test
+        void shouldHandleInterruptedExceptionInVirtualThread() throws Exception {
+            var handler =
+                    new org.acme.DemoScenarioHandler(
+                            () -> {},
+                            () -> {},
+                            type -> {},
+                            () -> {},
+                            (e, d) -> {},
+                            () -> "",
+                            0L,
+                            ms -> {
+                                throw new InterruptedException("Simulated interrupt");
+                            });
+            var exchange = new FakeHttpExchange("POST", "/api/scenario/demo");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            Thread.sleep(100);
+        }
+    }
+
+    @Nested
+    class SystemResetHandlerTests {
+        @Test
+        void shouldRejectNullArguments() {
+            assertThatThrownBy(() -> new org.acme.SystemResetHandler(null, () -> {}))
+                    .isInstanceOf(NullPointerException.class);
+            assertThatThrownBy(() -> new org.acme.SystemResetHandler(type -> {}, null))
+                    .isInstanceOf(NullPointerException.class);
+        }
+
+        @Test
+        void shouldRejectNonPostRequests() throws Exception {
+            var handler = new org.acme.SystemResetHandler(type -> {}, () -> {});
+            var exchange = new FakeHttpExchange("GET", "/api/scenario/reset");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+        }
+
+        @Test
+        void shouldResetFaultsClearAlertsAndReturnHtml() throws Exception {
+            var faultInjected = new AtomicReference<FaultType>();
+            var cleared = new AtomicBoolean(false);
+            var handler =
+                    new org.acme.SystemResetHandler(faultInjected::set, () -> cleared.set(true));
+            var exchange = new FakeHttpExchange("POST", "/api/scenario/reset");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(faultInjected.get()).isEqualTo(FaultType.NONE);
+            assertThat(cleared.get()).isTrue();
+            assertThat(exchange.getResponseString()).contains("System Reset Complete");
+        }
+    }
+
+    @Nested
+    class ArchitectureModalHandlerTests {
+        @Test
+        void shouldRejectNonGetRequests() throws Exception {
+            var handler = new org.acme.ArchitectureModalHandler();
+            var exchange = new FakeHttpExchange("POST", "/api/architecture");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(405);
+        }
+
+        @Test
+        void shouldRenderArchitectureModalHtml() throws Exception {
+            var handler = new org.acme.ArchitectureModalHandler();
+            var exchange = new FakeHttpExchange("GET", "/api/architecture");
+
+            handler.handle(exchange);
+
+            assertThat(exchange.getResponseCode()).isEqualTo(200);
+            assertThat(exchange.getResponseHeaders().getFirst("Content-Type"))
+                    .isEqualTo("text/html; charset=utf-8");
+            var html = exchange.getResponseString();
+            assertThat(html).contains("JDK 26 Architecture Pipeline");
+            assertThat(html).contains("Virtual Threads");
+            assertThat(html).contains("Stream Gatherers");
+            assertThat(html).contains("Vector API");
+        }
+    }
 }

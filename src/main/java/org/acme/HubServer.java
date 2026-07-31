@@ -35,6 +35,7 @@ public final class HubServer {
     private final Runnable simulatorStopper;
     private final Consumer<FaultType> faultInjector;
     private final Consumer<SensorReading> telemetryIngestor;
+    private final Runnable alertsClearer;
     private HttpServer server;
     private final List<PrintWriter> sseClients = new CopyOnWriteArrayList<>();
 
@@ -149,6 +150,34 @@ public final class HubServer {
             Runnable simulatorStopper,
             Consumer<FaultType> faultInjector,
             Consumer<SensorReading> telemetryIngestor) {
+        this(
+                port,
+                recentReadingsSupplier,
+                movingAverageCalculator,
+                predictionCalculator,
+                recentHistorySupplier,
+                activeAlertsSupplier,
+                simulatorRunningChecker,
+                simulatorStarter,
+                simulatorStopper,
+                faultInjector,
+                telemetryIngestor,
+                () -> {});
+    }
+
+    public HubServer(
+            int port,
+            Supplier<List<SensorReading>> recentReadingsSupplier,
+            Function<String, Double> movingAverageCalculator,
+            Function<String, Double> predictionCalculator,
+            BiFunction<String, Integer, double[]> recentHistorySupplier,
+            Supplier<List<Alert>> activeAlertsSupplier,
+            BooleanSupplier simulatorRunningChecker,
+            Runnable simulatorStarter,
+            Runnable simulatorStopper,
+            Consumer<FaultType> faultInjector,
+            Consumer<SensorReading> telemetryIngestor,
+            Runnable alertsClearer) {
         this.port = port;
         this.recentReadingsSupplier =
                 Objects.requireNonNull(
@@ -173,6 +202,7 @@ public final class HubServer {
         this.faultInjector = Objects.requireNonNull(faultInjector, "faultInjector cannot be null");
         this.telemetryIngestor =
                 Objects.requireNonNull(telemetryIngestor, "telemetryIngestor cannot be null");
+        this.alertsClearer = Objects.requireNonNull(alertsClearer, "alertsClearer cannot be null");
     }
 
     public void onIngestionEvent(Result<SensorReading, Alert> result) {
@@ -230,6 +260,18 @@ public final class HubServer {
                                 recentReadingsSupplier.get().stream()
                                         .filter(r -> id.equals(r.sensorId()))
                                         .toList()));
+        server.createContext(
+                "/api/scenario/demo",
+                new DemoScenarioHandler(
+                        simulatorStarter,
+                        simulatorStopper,
+                        faultInjector,
+                        alertsClearer,
+                        this::broadcastSseEvent,
+                        () -> renderControlsPanel(false)));
+        server.createContext(
+                "/api/scenario/reset", new SystemResetHandler(faultInjector, alertsClearer));
+        server.createContext("/api/architecture", new ArchitectureModalHandler());
 
         server.start();
         LOGGER.log(
@@ -258,7 +300,7 @@ public final class HubServer {
         return server != null ? server.getAddress().getPort() : port;
     }
 
-    private void broadcastSseEvent(String eventName, String data) {
+    void broadcastSseEvent(String eventName, String data) {
         var brokenClients = new CopyOnWriteArrayList<PrintWriter>();
         var singleLineData = data.replace("\r", "").replace("\n", "").trim();
         for (var writer : sseClients) {

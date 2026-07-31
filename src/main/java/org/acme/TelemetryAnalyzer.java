@@ -308,4 +308,8 @@ public final class TelemetryAnalyzer {
                     .toArray();
         }
     }
+
+    public void clearAlerts() {
+        activeAlerts.clear();
+    }
 }

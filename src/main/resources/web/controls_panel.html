@@ -14,6 +14,11 @@
         <span class="font-bold text-xs uppercase tracking-wider text-amber-400 flex items-center gap-1 mr-1">
             ⚡ Fault Injector:
         </span>
+        <button class="whitespace-nowrap bg-indigo-600/30 text-indigo-200 hover:bg-indigo-600/50 border border-indigo-500/50 text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-[0_0_12px_rgba(99,102,241,0.35)]"
+                hx-post="/api/scenario/reset" hx-target="#alerts-list" hx-swap="outerHTML"
+                title="Clears all active security alerts and resets fault injectors to nominal baseline">
+            🔄 System Reset
+        </button>
         <button class="whitespace-nowrap bg-red-600/25 text-red-200 hover:bg-red-600/40 border border-red-500/50 text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-[0_0_12px_rgba(239,68,68,0.35)]"
                 hx-post="/api/fault/inject?type=FIRE_HAZARD" hx-target="#fault-status" hx-swap="innerHTML"
                 title="Simulates combined High Temp, Power Surge & Smoke AQI to trigger Compound Hazard">

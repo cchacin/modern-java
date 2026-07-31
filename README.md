@@ -50,24 +50,15 @@ graph TD
 
 ### Running the Application
 
-To run the application locally on your machine:
+To build, verify, and run the service locally on your machine:
 
-1. Compile the project and build the package:
-   ```bash
-   ./mvnw clean package
-   ```
+```bash
+mvn clean verify exec:exec
+```
+*(This command runs all unit/integration tests, verifies 100% JaCoCo coverage, builds the project, and launches the HTTP server with preconfigured `--enable-preview` and `--add-modules jdk.incubator.vector` flags on port 8080).*
 
-2. Run the application using the preconfigured Maven runner (automatically appends `--enable-preview` and `--add-modules jdk.incubator.vector` flags):
-   ```bash
-   ./mvnw exec:exec
-   ```
-   *Alternatively, you can run the JAR file directly with the required JVM flags*:
-   ```bash
-   java --enable-preview --add-modules jdk.incubator.vector -jar target/lib-1.0-SNAPSHOT.jar 8080
-   ```
-
-3. Open your browser and navigate to:
-   **[http://localhost:8080](http://localhost:8080)**
+Open your browser and navigate to:
+**[http://localhost:8080](http://localhost:8080)**
 
 ---
 

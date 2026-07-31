@@ -20,13 +20,39 @@
                 <p class="text-xs text-indigo-300/70 font-mono">JDK 26 • Virtual Threads • Stream Gatherers • Vector API</p>
             </div>
         </div>
-        ${status_badge}
+        <div class="flex items-center gap-3">
+            <button hx-get="/api/architecture" hx-target="#modal-container" hx-swap="innerHTML" class="px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-mono font-medium transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.25)]">
+                🏛️ JDK Architecture
+            </button>
+            <button id="audio-toggle-btn" onclick="toggleAudio()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-mono font-medium transition-all flex items-center gap-1.5">
+                🔊 Audio: On
+            </button>
+            ${status_badge}
+        </div>
     </header>
 
     <main class="max-w-[1440px] w-full mx-auto p-6 md:p-8 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 flex-grow"
           hx-ext="sse" sse-connect="/api/stream">
         
         <div class="flex flex-col gap-8">
+            <!-- Interactive Judge Welcome & Quick Demo Banner -->
+            <div class="glass-card rounded-2xl p-4 border-l-4 border-l-indigo-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-xl">
+                        👋
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-bold text-white tracking-tight">Welcome Hackathon Judges!</h2>
+                        <p class="text-xs text-slate-400 font-mono">Real-time IoT gateway showcasing JDK 26 Virtual Threads, Stream Gatherers & Vector API.</p>
+                    </div>
+                </div>
+                <div id="demo-banner-status">
+                    <button hx-post="/api/scenario/demo" hx-target="#demo-banner-status" hx-swap="outerHTML" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium text-xs font-mono transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(99,102,241,0.35)]">
+                        🎬 Run 12s Auto-Demo Scenario
+                    </button>
+                </div>
+            </div>
+
             <!-- Simulator & Ingestion Controls -->
             ${controls_panel}
 
@@ -77,11 +103,11 @@
                     </div>
                     <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Moving Avg (Gatherer):</span>
+                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
                             <span class="font-semibold text-gray-200" id="avg-living-room-temp">${avg_living_room_temp}</span>
                         </div>
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Vector Predictor:</span>
+                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
                             <span class="font-semibold text-indigo-400" id="pred-living-room-temp">${pred_living_room_temp}</span>
                         </div>
                     </div>
@@ -107,11 +133,11 @@
                     </div>
                     <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Moving Avg (Gatherer):</span>
+                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
                             <span class="font-semibold text-gray-200" id="avg-kitchen-temp">${avg_kitchen_temp}</span>
                         </div>
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Vector Predictor:</span>
+                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
                             <span class="font-semibold text-indigo-400" id="pred-kitchen-temp">${pred_kitchen_temp}</span>
                         </div>
                     </div>
@@ -137,11 +163,11 @@
                     </div>
                     <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Moving Avg (Gatherer):</span>
+                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
                             <span class="font-semibold text-gray-200" id="avg-bathroom-humidity">${avg_bathroom_humidity}</span>
                         </div>
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Vector Predictor:</span>
+                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
                             <span class="font-semibold text-indigo-400" id="pred-bathroom-humidity">${pred_bathroom_humidity}</span>
                         </div>
                     </div>
@@ -167,11 +193,11 @@
                     </div>
                     <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Moving Avg (Gatherer):</span>
+                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
                             <span class="font-semibold text-gray-200" id="avg-main-power-meter">${avg_main_power_meter}</span>
                         </div>
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Vector Predictor:</span>
+                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
                             <span class="font-semibold text-indigo-400" id="pred-main-power-meter">${pred_main_power_meter}</span>
                         </div>
                     </div>
@@ -197,11 +223,11 @@
                     </div>
                     <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Moving Avg (Gatherer):</span>
+                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
                             <span class="font-semibold text-gray-200" id="avg-living-room-aqi">${avg_living_room_aqi}</span>
                         </div>
                         <div class="text-gray-400 flex items-center justify-between">
-                            <span>Vector Predictor:</span>
+                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
                             <span class="font-semibold text-indigo-400" id="pred-living-room-aqi">${pred_living_room_aqi}</span>
                         </div>
                     </div>
@@ -251,5 +277,65 @@
 
     <!-- OOB HTMX Target for History Inspector Modal -->
     <div id="modal-container"></div>
+
+    <!-- Keyboard Shortcuts Script (Esc: Close Modal, D: Run Demo, Space: Toggle Simulator) -->
+    <script>
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            const btn = document.getElementById('audio-toggle-btn');
+            if (btn) {
+                btn.innerText = audioEnabled ? '🔊 Audio: On' : '🔇 Audio: Muted';
+                btn.className = audioEnabled 
+                    ? 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-mono font-medium transition-all flex items-center gap-1.5'
+                    : 'px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-mono font-medium transition-all flex items-center gap-1.5';
+            }
+        }
+
+        function playAlertChime() {
+            if (!audioEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+                
+                gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } catch (e) {}
+        }
+
+        document.body.addEventListener('htmx:sseBeforeMessage', function(e) {
+            if (e.detail.type === 'alert') {
+                playAlertChime();
+            }
+        });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            if (e.key === 'Escape') {
+                const modal = document.getElementById('modal-container');
+                if (modal) modal.innerHTML = '';
+            } else if (e.key === 'd' || e.key === 'D') {
+                const demoBtn = document.querySelector('#demo-banner-status button');
+                if (demoBtn) demoBtn.click();
+            } else if (e.code === 'Space') {
+                e.preventDefault();
+                const startBtn = document.querySelector('#controls-panel button');
+                if (startBtn) startBtn.click();
+            }
+        });
+    </script>
 </body>
 </html>

@@ -378,6 +378,36 @@ class HubServerIT implements WithAssertions {
                     .asString()
                     .contains("text/csv");
             assertThat(csvRes.body()).contains("timestamp,sensor_id,type,value");
+
+            // 4. POST /api/scenario/reset
+            var resetRes =
+                    client.send(
+                            HttpRequest.newBuilder()
+                                    .uri(
+                                            URI.create(
+                                                    "http://localhost:"
+                                                            + port
+                                                            + "/api/scenario/reset"))
+                                    .POST(HttpRequest.BodyPublishers.noBody())
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            assertThat(resetRes.statusCode()).isEqualTo(200);
+            assertThat(resetRes.body()).contains("System Reset Complete");
+
+            // 5. GET /api/architecture
+            var archRes =
+                    client.send(
+                            HttpRequest.newBuilder()
+                                    .uri(
+                                            URI.create(
+                                                    "http://localhost:"
+                                                            + port
+                                                            + "/api/architecture"))
+                                    .GET()
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofString());
+            assertThat(archRes.statusCode()).isEqualTo(200);
+            assertThat(archRes.body()).contains("JDK 26 Architecture Pipeline");
         }
     }
 }
