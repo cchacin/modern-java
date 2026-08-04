@@ -3,26 +3,24 @@ package org.acme.test;
 import java.time.Instant;
 import org.acme.analysis.*;
 import org.acme.model.*;
-import org.acme.simulator.*;
 import org.acme.storage.*;
-import org.acme.web.*;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-class JdbcHazardRepositoryTest implements WithAssertions {
+class HazardRepositoryTest implements WithAssertions {
 
-    private String createUniqueDbUrl() {
-        return "jdbc:sqlite:target/test-db-" + System.nanoTime() + ".db";
+    private String createUniqueStoragePath() {
+        return "target/test-storage-" + System.nanoTime() + ".dat";
     }
 
     @Nested
-    class SqliteStoragePermutations {
+    class PureJavaStoragePermutations {
 
         @Test
         void shouldInitializeSchemaAndPersistHazardStateInMemory() {
-            var jdbcUrl = createUniqueDbUrl();
-            var repository = new JdbcHazardRepository(jdbcUrl);
+            var storagePath = createUniqueStoragePath();
+            var repository = new HazardRepository(storagePath);
 
             assertThat(repository.getLastEmitted(HazardType.ELECTRICAL_FIRE_RISK)).isEmpty();
 
@@ -36,8 +34,8 @@ class JdbcHazardRepositoryTest implements WithAssertions {
 
         @Test
         void shouldUpsertHazardStateTimestampWhenReEmitted() {
-            var jdbcUrl = createUniqueDbUrl();
-            var repository = new JdbcHazardRepository(jdbcUrl);
+            var storagePath = createUniqueStoragePath();
+            var repository = new HazardRepository(storagePath);
 
             var t1 = Instant.now().minusSeconds(100);
             var t2 = Instant.now();
@@ -51,8 +49,8 @@ class JdbcHazardRepositoryTest implements WithAssertions {
 
         @Test
         void shouldHandleNullInputsGracefully() {
-            var jdbcUrl = createUniqueDbUrl();
-            var repository = new JdbcHazardRepository(jdbcUrl);
+            var storagePath = createUniqueStoragePath();
+            var repository = new HazardRepository(storagePath);
 
             assertThat(repository.getLastEmitted(null)).isEmpty();
             assertThatCode(() -> repository.recordEmitted(null, Instant.now()))
@@ -63,8 +61,8 @@ class JdbcHazardRepositoryTest implements WithAssertions {
 
         @Test
         void shouldCreateTelemetryAnalyzerViaFactoryMethod() {
-            var jdbcUrl = createUniqueDbUrl();
-            var analyzer = JdbcHazardRepository.createAnalyzer(jdbcUrl);
+            var storagePath = createUniqueStoragePath();
+            var analyzer = HazardRepository.createAnalyzer(storagePath);
 
             var now = Instant.now();
             analyzer.analyze(new SensorReading("t1", SensorType.TEMPERATURE, 39.0, now));
@@ -74,19 +72,6 @@ class JdbcHazardRepositoryTest implements WithAssertions {
 
             assertThat(result).isInstanceOf(Result.Failure.class);
             assertThat(analyzer.getActiveAlerts()).hasSize(1);
-        }
-
-        @Test
-        void shouldHandleInvalidJdbcUrlGracefully() {
-            var invalidUrl = "jdbc:invalid_db_protocol://foo";
-            var repository = new JdbcHazardRepository(invalidUrl);
-
-            assertThat(repository.getLastEmitted(HazardType.ELECTRICAL_FIRE_RISK)).isEmpty();
-            assertThatCode(
-                            () ->
-                                    repository.recordEmitted(
-                                            HazardType.ELECTRICAL_FIRE_RISK, Instant.now()))
-                    .doesNotThrowAnyException();
         }
     }
 }

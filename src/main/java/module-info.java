@@ -1,6 +1,6 @@
 module org.acme {
+    requires java.logging;
     requires java.net.http;
-    requires java.sql;
     requires jdk.httpserver;
     requires jdk.incubator.vector;
 

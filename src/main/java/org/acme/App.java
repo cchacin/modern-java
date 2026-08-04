@@ -42,7 +42,7 @@ public final class App {
             jdbcUrl = System.getProperty("jdbc.url");
         }
 
-        var analyzer = JdbcTelemetryRepository.createAnalyzer(jdbcUrl);
+        var analyzer = TelemetryRepository.createAnalyzer(jdbcUrl);
 
         var simulator = new SensorNetworkSimulator(analyzer::analyze);
         var server =
