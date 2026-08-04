@@ -21,21 +21,21 @@ public final class ArchitectureModalHandler implements HttpHandler {
         var modalHtml =
                 """
                 <link rel="stylesheet" href="/main.css">
-                <div class="modal-overlay" id="architecture-modal">
+                <div class="modal-overlay" id="architecture-modal" role="dialog" aria-modal="true" aria-labelledby="architecture-modal-title">
                     <div class="modal-card">
 
                         <!-- Header -->
                         <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--border-card); margin-bottom: 1.5rem;">
                             <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" aria-hidden="true">
                                     🏛️
                                 </div>
                                 <div>
-                                    <h3 style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">JDK 26 Architecture Pipeline</h3>
+                                    <h3 id="architecture-modal-title" style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">JDK 26 Architecture Pipeline</h3>
                                     <p style="font-size: 0.75rem; color: var(--text-sub); font-family: var(--font-mono); margin: 0;">4 Core JEP Technical Blueprint & Implementation Reference</p>
                                 </div>
                             </div>
-                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="modal-close-icon" title="Close Modal (Esc)">
+                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="modal-close-icon" title="Close Modal (Esc)" aria-label="Close architecture modal dialog">
                                 ✕
                             </button>
                         </div>

@@ -58,21 +58,21 @@ public final class SensorHistoryHandler implements HttpHandler {
         var modalHtml =
                 """
                 <link rel="stylesheet" href="/main.css">
-                <div class="modal-overlay" id="history-modal">
+                <div class="modal-overlay" id="history-modal" role="dialog" aria-modal="true" aria-labelledby="history-modal-title">
                     <div class="modal-card">
 
                         <!-- Header -->
                         <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--border-card); margin-bottom: 1.5rem;">
                             <div style="display: flex; align-items: center; gap: 0.75rem;">
-                                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" aria-hidden="true">
                                     📊
                                 </div>
                                 <div>
-                                    <h3 style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">%s</h3>
+                                    <h3 id="history-modal-title" style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">%s</h3>
                                     <p style="font-size: 0.75rem; color: var(--text-sub); font-family: var(--font-mono); margin: 0;">1-Hour Telemetry & Volatility Analysis</p>
                                 </div>
                             </div>
-                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="modal-close-icon" title="Close Modal (Esc)">
+                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="modal-close-icon" title="Close Modal (Esc)" aria-label="Close historical trends modal dialog">
                                 ✕
                             </button>
                         </div>

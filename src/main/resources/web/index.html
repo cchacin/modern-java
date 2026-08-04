@@ -12,24 +12,24 @@
 <body>
 
     <!-- App Header & Navigation -->
-    <header class="app-header">
+    <header class="app-header" role="banner">
         <div class="brand">
-            <div class="brand-icon">☕</div>
+            <div class="brand-icon" aria-hidden="true">☕</div>
             <div>
                 <h1 class="brand-title">IoT Smart Hub</h1>
                 <p class="brand-sub">Modern Java (JDK 21–26) Technical Showcase</p>
             </div>
         </div>
 
-        <!-- Navigation Tabs (Clean Unified 3 Tabs) -->
-        <div class="tab-bar">
-            <button id="tab-btn-monitoring" class="tab-btn active" onclick="switchTab('tab-monitoring', this)">📊 Live Monitoring</button>
-            <button id="tab-btn-controls" class="tab-btn" onclick="switchTab('tab-controls', this)">⚡ Simulator & Controls</button>
-            <button id="tab-btn-architecture" class="tab-btn" onclick="switchTab('tab-architecture', this)">🏛️ JDK Architecture</button>
+        <!-- Navigation Tabs (Clean Accessible Tablist) -->
+        <div class="tab-bar" role="tablist" aria-label="Main Navigation Tabs">
+            <button id="tab-btn-monitoring" class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-monitoring" onclick="switchTab('tab-monitoring', this)">📊 Live Monitoring</button>
+            <button id="tab-btn-controls" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-controls" onclick="switchTab('tab-controls', this)">⚡ Simulator & Controls</button>
+            <button id="tab-btn-architecture" class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-architecture" onclick="switchTab('tab-architecture', this)">🏛️ JDK Architecture</button>
         </div>
 
         <div style="display: flex; align-items: center; gap: 0.75rem;">
-            <button id="audio-toggle-btn" onclick="toggleAudio()" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-sub);">
+            <button id="audio-toggle-btn" onclick="toggleAudio()" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-sub);" aria-label="Toggle audio alert chime" aria-pressed="true">
                 🔊 Audio: On
             </button>
             ${status_badge}
@@ -37,13 +37,13 @@
     </header>
 
     <!-- Main Workspace -->
-    <main class="main-container" hx-ext="sse" sse-connect="/api/stream">
+    <main class="main-container" role="main" hx-ext="sse" sse-connect="/api/stream">
         
         <!-- Left Section (Tab Views) -->
         <div style="display: flex; flex-direction: column; gap: 1.5rem;">
             
             <!-- TAB 1: LIVE MONITORING -->
-            <div id="tab-monitoring">
+            <div id="tab-monitoring" role="tabpanel" aria-labelledby="tab-btn-monitoring">
                 <!-- Welcome & Demo Banner -->
                 <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--indigo); display: flex; justify-content: space-between; align-items: center;">
                     <div>
@@ -53,7 +53,7 @@
                         </p>
                     </div>
                     <div id="demo-banner-status">
-                        <button hx-post="/api/scenario/demo" hx-target="#demo-banner-status" hx-swap="outerHTML" class="btn btn-primary">
+                        <button hx-post="/api/scenario/demo" hx-target="#demo-banner-status" hx-swap="outerHTML" class="btn btn-primary" aria-label="Run 12-second automated demo scenario">
                             🎬 Run 12s Auto-Demo Scenario
                         </button>
                     </div>
@@ -65,7 +65,7 @@
                     <div class="card" style="border-left: 4px solid var(--orange);">
                         <div class="card-header">
                             <span class="card-title">Living Room Temp (°C)</span>
-                            <button hx-get="/api/sensor/history?id=living-room-temp" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                            <button hx-get="/api/sensor/history?id=living-room-temp" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;" aria-label="View 1-hour historical trend chart for Living Room Temp">
                                 📊 1H Trends
                             </button>
                         </div>
@@ -92,7 +92,7 @@
                     <div class="card" style="border-left: 4px solid var(--orange);">
                         <div class="card-header">
                             <span class="card-title">Kitchen Temp (°C)</span>
-                            <button hx-get="/api/sensor/history?id=kitchen-temp" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                            <button hx-get="/api/sensor/history?id=kitchen-temp" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;" aria-label="View 1-hour historical trend chart for Kitchen Temp">
                                 📊 1H Trends
                             </button>
                         </div>
@@ -119,7 +119,7 @@
                     <div class="card" style="border-left: 4px solid var(--blue);">
                         <div class="card-header">
                             <span class="card-title">Bathroom Humidity (%)</span>
-                            <button hx-get="/api/sensor/history?id=bathroom-humidity" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                            <button hx-get="/api/sensor/history?id=bathroom-humidity" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;" aria-label="View 1-hour historical trend chart for Bathroom Humidity">
                                 📊 1H Trends
                             </button>
                         </div>
@@ -146,7 +146,7 @@
                     <div class="card" style="border-left: 4px solid var(--amber);">
                         <div class="card-header">
                             <span class="card-title">Power Meter (W)</span>
-                            <button hx-get="/api/sensor/history?id=main-power-meter" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                            <button hx-get="/api/sensor/history?id=main-power-meter" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;" aria-label="View 1-hour historical trend chart for Power Meter">
                                 📊 1H Trends
                             </button>
                         </div>
@@ -173,7 +173,7 @@
                     <div class="card" style="border-left: 4px solid var(--emerald);">
                         <div class="card-header">
                             <span class="card-title">Living Room AQI</span>
-                            <button hx-get="/api/sensor/history?id=living-room-aqi" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                            <button hx-get="/api/sensor/history?id=living-room-aqi" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;" aria-label="View 1-hour historical trend chart for Living Room AQI">
                                 📊 1H Trends
                             </button>
                         </div>
@@ -204,13 +204,13 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Timestamp</th>
-                                    <th>Sensor ID</th>
-                                    <th>Type</th>
-                                    <th>Reading</th>
+                                    <th scope="col">Timestamp</th>
+                                    <th scope="col">Sensor ID</th>
+                                    <th scope="col">Type</th>
+                                    <th scope="col">Reading</th>
                                 </tr>
                             </thead>
-                            <tbody id="log-body" sse-swap="reading" hx-swap="afterbegin">
+                            <tbody id="log-body" sse-swap="reading" hx-swap="afterbegin" aria-live="polite" aria-atomic="false">
                                 ${log_table_body}
                             </tbody>
                         </table>
@@ -219,15 +219,15 @@
             </div>
 
             <!-- TAB 2: CONTROLS & SIMULATOR -->
-            <div id="tab-controls" class="hidden-tab">
+            <div id="tab-controls" class="hidden-tab" role="tabpanel" aria-labelledby="tab-btn-controls">
                 ${controls_panel}
             </div>
 
             <!-- TAB 3: UNIFIED JDK ARCHITECTURE (4 CORE JEP PILLARS) -->
-            <div id="tab-architecture" class="hidden-tab">
+            <div id="tab-architecture" class="hidden-tab" role="tabpanel" aria-labelledby="tab-btn-architecture">
                 <div class="card">
                     <div style="display: flex; align-items: center; gap: 0.75rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border-card); margin-bottom: 1.5rem;">
-                        <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                        <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;" aria-hidden="true">
                             🏛️
                         </div>
                         <div>
@@ -290,17 +290,17 @@
         </div>
 
         <!-- Right Sidebar: Security & Alerts Log -->
-        <div>
+        <aside>
             <div class="card" style="position: sticky; top: 6rem;">
                 <h3 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 1rem; color: #fff; display: flex; justify-content: space-between; align-items: center;">
                     <span>Security & Alerts</span>
                     <span class="badge" style="color: var(--red);">Live</span>
                 </h3>
-                <div id="alerts-list" style="display: flex; flex-direction: column; gap: 0.75rem;" sse-swap="alert" hx-swap="afterbegin">
+                <div id="alerts-list" style="display: flex; flex-direction: column; gap: 0.75rem;" sse-swap="alert" hx-swap="afterbegin" role="alert" aria-live="assertive">
                     ${alerts_list}
                 </div>
             </div>
-        </div>
+        </aside>
 
     </main>
 
@@ -309,8 +309,12 @@
 
     <script>
         function switchTab(tabId, btn) {
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-selected', 'false');
+            });
             btn.classList.add('active');
+            btn.setAttribute('aria-selected', 'true');
 
             document.getElementById('tab-monitoring').classList.add('hidden-tab');
             document.getElementById('tab-controls').classList.add('hidden-tab');
@@ -327,6 +331,7 @@
             const btn = document.getElementById('audio-toggle-btn');
             if (btn) {
                 btn.innerText = audioEnabled ? '🔊 Audio: On' : '🔇 Audio: Muted';
+                btn.setAttribute('aria-pressed', audioEnabled ? 'true' : 'false');
             }
         }
 
