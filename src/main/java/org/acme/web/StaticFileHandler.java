@@ -25,6 +25,8 @@ public class StaticFileHandler implements HttpHandler {
             LazyConstant.of(() -> loadResourceAsBytes("/web/vendor/sse.js"));
     private static final LazyConstant<byte[]> STYLE_CSS =
             LazyConstant.of(() -> loadResourceAsBytes("/web/style.css"));
+    private static final LazyConstant<byte[]> MAIN_CSS =
+            LazyConstant.of(() -> loadResourceAsBytes("/web/main.css"));
     private static final LazyConstant<byte[]> FAVICON_PNG =
             LazyConstant.of(() -> loadResourceAsBytes("/web/favicon.png"));
 
@@ -94,7 +96,7 @@ public class StaticFileHandler implements HttpHandler {
             path = "/index.html";
         }
 
-        // For dynamic rendering of index.html using Lazy Constant template
+        // For dynamic rendering of index.html using LazyConstant template
         if (path.equals("/index.html")) {
             var rawHtml = INDEX_HTML_TEMPLATE.get();
             if (rawHtml == null) {
@@ -157,6 +159,7 @@ public class StaticFileHandler implements HttpHandler {
             var bytes =
                     switch (path) {
                         case "/style.css" -> STYLE_CSS.get();
+                        case "/main.css" -> MAIN_CSS.get();
                         case "/vendor/htmx.min.js" -> HTMX_JS.get();
                         case "/vendor/sse.js" -> SSE_JS.get();
                         case "/favicon.png" -> FAVICON_PNG.get();

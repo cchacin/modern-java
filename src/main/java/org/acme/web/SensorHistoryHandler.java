@@ -57,56 +57,57 @@ public final class SensorHistoryHandler implements HttpHandler {
 
         var modalHtml =
                 """
-                <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md transition-all" id="history-modal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background-color: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 1rem;">
-                    <div class="relative w-full max-w-4xl glass-card rounded-2xl border border-white/10 p-6 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden" style="position: relative; width: 100%%; max-width: 56rem; max-height: 90vh; overflow-y: auto;">
+                <link rel="stylesheet" href="/main.css">
+                <div class="modal-overlay" id="history-modal">
+                    <div class="modal-card">
 
                         <!-- Header -->
-                        <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-xl">
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--border-card); margin-bottom: 1.5rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(99, 102, 241, 0.15); border: 1px solid rgba(99, 102, 241, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
                                     📊
                                 </div>
                                 <div>
-                                    <h3 class="text-lg font-bold text-white tracking-tight font-mono">%s</h3>
-                                    <p class="text-xs text-slate-400 font-mono">1-Hour Telemetry & Volatility Analysis</p>
+                                    <h3 style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">%s</h3>
+                                    <p style="font-size: 0.75rem; color: var(--text-sub); font-family: var(--font-mono); margin: 0;">1-Hour Telemetry & Volatility Analysis</p>
                                 </div>
                             </div>
-                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center font-bold text-sm transition-all">
+                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="modal-close-icon" title="Close Modal (Esc)">
                                 ✕
                             </button>
                         </div>
 
-                        <!-- 4-Stat Cards -->
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-                            <div class="p-3.5 rounded-xl bg-slate-900/50 border border-white/5 font-mono">
-                                <p class="text-xs text-slate-400">Minimum</p>
-                                <p class="text-lg font-bold text-emerald-400">%.1f%s</p>
+                        <!-- 4-Stat Cards Grid -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
+                            <div class="card" style="padding: 1rem; font-family: var(--font-mono);">
+                                <p style="font-size: 0.75rem; color: var(--text-sub); margin: 0 0 0.25rem 0;">Minimum</p>
+                                <p style="font-size: 1.25rem; font-weight: 800; color: var(--emerald); margin: 0;">%.1f%s</p>
                             </div>
-                            <div class="p-3.5 rounded-xl bg-slate-900/50 border border-white/5 font-mono">
-                                <p class="text-xs text-slate-400">Maximum</p>
-                                <p class="text-lg font-bold text-rose-400">%.1f%s</p>
+                            <div class="card" style="padding: 1rem; font-family: var(--font-mono);">
+                                <p style="font-size: 0.75rem; color: var(--text-sub); margin: 0 0 0.25rem 0;">Maximum</p>
+                                <p style="font-size: 1.25rem; font-weight: 800; color: var(--red); margin: 0;">%.1f%s</p>
                             </div>
-                            <div class="p-3.5 rounded-xl bg-slate-900/50 border border-white/5 font-mono">
-                                <p class="text-xs text-slate-400">Moving Average</p>
-                                <p class="text-lg font-bold text-indigo-300">%.1f%s</p>
+                            <div class="card" style="padding: 1rem; font-family: var(--font-mono);">
+                                <p style="font-size: 0.75rem; color: var(--text-sub); margin: 0 0 0.25rem 0;">Moving Average</p>
+                                <p style="font-size: 1.25rem; font-weight: 800; color: var(--indigo); margin: 0;">%.1f%s</p>
                             </div>
-                            <div class="p-3.5 rounded-xl bg-slate-900/50 border border-white/5 font-mono">
-                                <p class="text-xs text-slate-400">Std Deviation</p>
-                                <p class="text-lg font-bold text-amber-400">±%.2f</p>
+                            <div class="card" style="padding: 1rem; font-family: var(--font-mono);">
+                                <p style="font-size: 0.75rem; color: var(--text-sub); margin: 0 0 0.25rem 0;">Std Deviation</p>
+                                <p style="font-size: 1.25rem; font-weight: 800; color: var(--amber); margin: 0;">±%.2f</p>
                             </div>
                         </div>
 
                         <!-- Expanded SVG Chart -->
-                        <div class="p-4 rounded-xl bg-slate-950/60 border border-white/5 mb-6">
+                        <div class="card" style="padding: 1rem; margin-bottom: 1.5rem;">
                             %s
                         </div>
 
                         <!-- Footer Actions -->
-                        <div class="flex items-center justify-between pt-4 border-t border-white/10">
-                            <a href="/api/export/csv?id=%s" download="%s-telemetry.csv" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs font-mono transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(99,102,241,0.4)]">
-                                📥 Export CSV
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 1rem; border-top: 1px solid var(--border-card);">
+                            <a href="/api/export/csv?id=%s" download="%s-telemetry.csv" class="btn btn-primary">
+                                📥 Export CSV Data
                             </a>
-                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono font-medium transition-all">
+                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="btn btn-secondary">
                                 Close Inspector
                             </button>
                         </div>

@@ -338,24 +338,24 @@ public final class HubServer {
         var startBtn =
                 active
                         ? """
-                        <button id="btn-start" class="whitespace-nowrap bg-indigo-600/50 text-white/50 font-semibold text-xs px-5 py-2 rounded-xl cursor-not-allowed" disabled>Start Simulator</button>
+                        <button id="btn-start" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-sub); cursor: not-allowed;" disabled>Start Simulator</button>
                         """
                                 .stripIndent()
                                 .trim()
                         : """
-                        <button id="btn-start" class="whitespace-nowrap bg-indigo-600 text-white font-semibold text-xs px-5 py-2 rounded-xl shadow-[0_4px_12px_rgba(99,102,241,0.2)] hover:translate-y-[-1px] hover:bg-indigo-500 hover:shadow-[0_6px_16px_rgba(99,102,241,0.45)] transition-all duration-200" hx-post="/api/simulator/start" hx-target="#controls-panel" hx-swap="outerHTML">Start Simulator</button>
+                        <button id="btn-start" class="btn btn-primary" hx-post="/api/simulator/start" hx-target="#controls-panel" hx-swap="outerHTML">Start Simulator</button>
                         """
                                 .stripIndent()
                                 .trim();
         var stopBtn =
                 active
                         ? """
-                        <button id="btn-stop" class="whitespace-nowrap bg-red-500/15 text-red-300 border border-red-500/30 font-semibold text-xs px-5 py-2 rounded-xl hover:bg-red-500/25 transition-all duration-200" hx-post="/api/simulator/stop" hx-target="#controls-panel" hx-swap="outerHTML">Stop Simulator</button>
+                        <button id="btn-stop" class="btn btn-danger" hx-post="/api/simulator/stop" hx-target="#controls-panel" hx-swap="outerHTML">Stop Simulator</button>
                         """
                                 .stripIndent()
                                 .trim()
                         : """
-                        <button id="btn-stop" class="whitespace-nowrap bg-red-500/10 text-red-500/40 border border-red-500/20 font-semibold text-xs px-5 py-2 rounded-xl cursor-not-allowed" disabled>Stop Simulator</button>
+                        <button id="btn-stop" class="btn" style="background: rgba(239,68,68,0.05); color: rgba(239,68,68,0.4); cursor: not-allowed;" disabled>Stop Simulator</button>
                         """
                                 .stripIndent()
                                 .trim();

@@ -5,281 +5,347 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IoT Smart Hub Dashboard — Modern Java (JDK 26)</title>
     <link rel="icon" type="image/png" href="/favicon.png">
-    <link rel="stylesheet" href="/style.css">
+    <link rel="stylesheet" href="/main.css">
     <script src="/vendor/htmx.min.js"></script>
     <script src="/vendor/sse.js"></script>
 </head>
-<body class="bg-slatebg bg-mesh-glow text-gray-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500/30">
-    <header class="flex flex-col sm:flex-row justify-between items-center px-8 py-4 gap-4 glass-header sticky top-0 z-20">
-        <div class="flex items-center gap-3">
-            <div class="w-9 h-9 bg-gradient-to-br from-indigo-500 via-purple-600 to-pink-500 rounded-xl shadow-[0_0_20px_rgba(99,102,241,0.45)] flex items-center justify-center text-white font-bold text-sm">
-                ☕
-            </div>
+<body>
+
+    <!-- App Header & Navigation -->
+    <header class="app-header">
+        <div class="brand">
+            <div class="brand-icon">☕</div>
             <div>
-                <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-white via-indigo-100 to-indigo-300 bg-clip-text text-transparent">IoT Smart Hub</h1>
-                <p class="text-xs text-indigo-300/70 font-mono">JDK 26 • Virtual Threads • Stream Gatherers • Vector API</p>
+                <h1 class="brand-title">IoT Smart Hub</h1>
+                <p class="brand-sub">Modern Java (JDK 21–26) Technical Showcase</p>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <button hx-get="/api/architecture" hx-target="#modal-container" hx-swap="innerHTML" class="px-3 py-1.5 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-mono font-medium transition-all flex items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.25)]">
-                🏛️ JDK Architecture
-            </button>
-            <button id="audio-toggle-btn" onclick="toggleAudio()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-mono font-medium transition-all flex items-center gap-1.5">
+
+        <!-- Navigation Tabs (Clean Unified 3 Tabs) -->
+        <div class="tab-bar">
+            <button id="tab-btn-monitoring" class="tab-btn active" onclick="switchTab('tab-monitoring', this)">📊 Live Monitoring</button>
+            <button id="tab-btn-controls" class="tab-btn" onclick="switchTab('tab-controls', this)">⚡ Simulator & Controls</button>
+            <button id="tab-btn-architecture" class="tab-btn" onclick="switchTab('tab-architecture', this)">🏛️ JDK Architecture</button>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <button id="audio-toggle-btn" onclick="toggleAudio()" class="btn" style="background: rgba(255,255,255,0.05); color: var(--text-sub);">
                 🔊 Audio: On
             </button>
             ${status_badge}
         </div>
     </header>
 
-    <main class="max-w-[1440px] w-full mx-auto p-6 md:p-8 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 flex-grow"
-          hx-ext="sse" sse-connect="/api/stream">
+    <!-- Main Workspace -->
+    <main class="main-container" hx-ext="sse" sse-connect="/api/stream">
         
-        <div class="flex flex-col gap-8">
-            <!-- Interactive Judge Welcome & Quick Demo Banner -->
-            <div class="glass-card rounded-2xl p-4 border-l-4 border-l-indigo-500 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-xl">
-                        👋
-                    </div>
+        <!-- Left Section (Tab Views) -->
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            
+            <!-- TAB 1: LIVE MONITORING -->
+            <div id="tab-monitoring">
+                <!-- Welcome & Demo Banner -->
+                <div class="card" style="margin-bottom: 1.5rem; border-left: 4px solid var(--indigo); display: flex; justify-content: space-between; align-items: center;">
                     <div>
-                        <h2 class="text-sm font-bold text-white tracking-tight">Welcome Hackathon Judges!</h2>
-                        <p class="text-xs text-slate-400 font-mono">Real-time IoT gateway showcasing JDK 26 Virtual Threads, Stream Gatherers & Vector API.</p>
+                        <h2 style="font-size: 1rem; font-weight: 700; color: #fff;">Welcome Hackathon Judges!</h2>
+                        <p style="font-size: 0.8rem; color: var(--text-sub); font-family: var(--font-mono);">
+                            Real-time IoT gateway showcasing JDK 26 Virtual Threads, Stream Gatherers & Vector API.
+                        </p>
                     </div>
-                </div>
-                <div id="demo-banner-status">
-                    <button hx-post="/api/scenario/demo" hx-target="#demo-banner-status" hx-swap="outerHTML" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-medium text-xs font-mono transition-all flex items-center gap-2 shadow-[0_0_20px_rgba(99,102,241,0.35)]">
-                        🎬 Run 12s Auto-Demo Scenario
-                    </button>
-                </div>
-            </div>
-
-            <!-- Simulator & Ingestion Controls -->
-            ${controls_panel}
-
-            <!-- Virtual Thread Active Sensor Topology Nodes -->
-            <div class="glass-card rounded-2xl p-4 flex flex-col gap-3">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-gray-400">
-                    <span>📡 Virtual Thread Sensor Nodes Topology</span>
-                    <span class="text-indigo-400 font-mono">JDK 26 Virtual Threads</span>
-                </div>
-                <div class="flex items-center gap-3 flex-wrap text-xs">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-300 font-mono">
-                        <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse-dot"></span> living-room-temp
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-500/10 border border-orange-500/30 text-orange-300 font-mono">
-                        <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse-dot"></span> kitchen-temp
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 font-mono">
-                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse-dot"></span> bathroom-humidity
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-mono">
-                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse-dot"></span> main-power-meter
-                    </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse-dot"></span> living-room-aqi
-                    </span>
-                </div>
-            </div>
-
-            <!-- Sensor Metric Cards Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                <!-- Living Room Temp Card -->
-                <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-orange-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-200">Living Room Temp</span>
-                            <span class="font-mono text-orange-400">°C</span>
-                        </div>
-                        <button hx-get="/api/sensor/history?id=living-room-temp" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
-                            📊 1H Trends
+                    <div id="demo-banner-status">
+                        <button hx-post="/api/scenario/demo" hx-target="#demo-banner-status" hx-swap="outerHTML" class="btn btn-primary">
+                            🎬 Run 12s Auto-Demo Scenario
                         </button>
                     </div>
-                    <div class="flex items-baseline justify-between">
-                        <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-living-room-temp">${val_living_room_temp}</div>
-                        <div id="trend-living-room-temp">${trend_living_room_temp}</div>
-                    </div>
-                    <div id="chart-living-room-temp" class="h-8 w-full flex items-end">
-                        ${sparkline_living_room_temp}
-                    </div>
-                    <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
-                            <span class="font-semibold text-gray-200" id="avg-living-room-temp">${avg_living_room_temp}</span>
+                </div>
+
+                <!-- Metric Cards Grid -->
+                <div class="metrics-grid">
+                    <!-- Living Room Temp Card -->
+                    <div class="card" style="border-left: 4px solid var(--orange);">
+                        <div class="card-header">
+                            <span class="card-title">Living Room Temp (°C)</span>
+                            <button hx-get="/api/sensor/history?id=living-room-temp" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                                📊 1H Trends
+                            </button>
                         </div>
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
-                            <span class="font-semibold text-indigo-400" id="pred-living-room-temp">${pred_living_room_temp}</span>
+                        <div class="metric-row">
+                            <span class="metric-value" id="val-living-room-temp">${val_living_room_temp}</span>
+                            <div id="trend-living-room-temp">${trend_living_room_temp}</div>
+                        </div>
+                        <div id="chart-living-room-temp" style="height: 32px; width: 100%;">
+                            ${sparkline_living_room_temp}
+                        </div>
+                        <div class="feature-details">
+                            <div class="feature-row">
+                                <span title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
+                                <strong id="avg-living-room-temp">${avg_living_room_temp}</strong>
+                            </div>
+                            <div class="feature-row">
+                                <span title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
+                                <strong id="pred-living-room-temp">${pred_living_room_temp}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Kitchen Temp Card -->
+                    <div class="card" style="border-left: 4px solid var(--orange);">
+                        <div class="card-header">
+                            <span class="card-title">Kitchen Temp (°C)</span>
+                            <button hx-get="/api/sensor/history?id=kitchen-temp" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                                📊 1H Trends
+                            </button>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-value" id="val-kitchen-temp">${val_kitchen_temp}</span>
+                            <div id="trend-kitchen-temp">${trend_kitchen_temp}</div>
+                        </div>
+                        <div id="chart-kitchen-temp" style="height: 32px; width: 100%;">
+                            ${sparkline_kitchen_temp}
+                        </div>
+                        <div class="feature-details">
+                            <div class="feature-row">
+                                <span title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
+                                <strong id="avg-kitchen-temp">${avg_kitchen_temp}</strong>
+                            </div>
+                            <div class="feature-row">
+                                <span title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
+                                <strong id="pred-kitchen-temp">${pred_kitchen_temp}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bathroom Humidity Card -->
+                    <div class="card" style="border-left: 4px solid var(--blue);">
+                        <div class="card-header">
+                            <span class="card-title">Bathroom Humidity (%)</span>
+                            <button hx-get="/api/sensor/history?id=bathroom-humidity" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                                📊 1H Trends
+                            </button>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-value" id="val-bathroom-humidity">${val_bathroom_humidity}</span>
+                            <div id="trend-bathroom-humidity">${trend_bathroom_humidity}</div>
+                        </div>
+                        <div id="chart-bathroom-humidity" style="height: 32px; width: 100%;">
+                            ${sparkline_bathroom_humidity}
+                        </div>
+                        <div class="feature-details">
+                            <div class="feature-row">
+                                <span title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
+                                <strong id="avg-bathroom-humidity">${avg_bathroom_humidity}</strong>
+                            </div>
+                            <div class="feature-row">
+                                <span title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
+                                <strong id="pred-bathroom-humidity">${pred_bathroom_humidity}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Power Meter Card -->
+                    <div class="card" style="border-left: 4px solid var(--amber);">
+                        <div class="card-header">
+                            <span class="card-title">Power Meter (W)</span>
+                            <button hx-get="/api/sensor/history?id=main-power-meter" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                                📊 1H Trends
+                            </button>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-value" id="val-main-power-meter">${val_main_power_meter}</span>
+                            <div id="trend-main-power-meter">${trend_main_power_meter}</div>
+                        </div>
+                        <div id="chart-main-power-meter" style="height: 32px; width: 100%;">
+                            ${sparkline_main_power_meter}
+                        </div>
+                        <div class="feature-details">
+                            <div class="feature-row">
+                                <span title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
+                                <strong id="avg-main-power-meter">${avg_main_power_meter}</strong>
+                            </div>
+                            <div class="feature-row">
+                                <span title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
+                                <strong id="pred-main-power-meter">${pred_main_power_meter}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Living Room AQI Card -->
+                    <div class="card" style="border-left: 4px solid var(--emerald);">
+                        <div class="card-header">
+                            <span class="card-title">Living Room AQI</span>
+                            <button hx-get="/api/sensor/history?id=living-room-aqi" hx-target="#modal-container" hx-swap="innerHTML" class="btn" style="background: rgba(99,102,241,0.15); color: var(--indigo); font-size: 0.7rem; padding: 0.2rem 0.5rem;">
+                                📊 1H Trends
+                            </button>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-value" id="val-living-room-aqi">${val_living_room_aqi}</span>
+                            <div id="trend-living-room-aqi">${trend_living_room_aqi}</div>
+                        </div>
+                        <div id="chart-living-room-aqi" style="height: 32px; width: 100%;">
+                            ${sparkline_living_room_aqi}
+                        </div>
+                        <div class="feature-details">
+                            <div class="feature-row">
+                                <span title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
+                                <strong id="avg-living-room-aqi">${avg_living_room_aqi}</strong>
+                            </div>
+                            <div class="feature-row">
+                                <span title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
+                                <strong id="pred-living-room-aqi">${pred_living_room_aqi}</strong>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Kitchen Temp Card -->
-                <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-orange-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-200">Kitchen Temp</span>
-                            <span class="font-mono text-orange-400">°C</span>
-                        </div>
-                        <button hx-get="/api/sensor/history?id=kitchen-temp" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
-                            📊 1H Trends
-                        </button>
-                    </div>
-                    <div class="flex items-baseline justify-between">
-                        <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-kitchen-temp">${val_kitchen_temp}</div>
-                        <div id="trend-kitchen-temp">${trend_kitchen_temp}</div>
-                    </div>
-                    <div id="chart-kitchen-temp" class="h-8 w-full flex items-end">
-                        ${sparkline_kitchen_temp}
-                    </div>
-                    <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
-                            <span class="font-semibold text-gray-200" id="avg-kitchen-temp">${avg_kitchen_temp}</span>
-                        </div>
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
-                            <span class="font-semibold text-indigo-400" id="pred-kitchen-temp">${pred_kitchen_temp}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Bathroom Humidity Card -->
-                <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-blue-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-200">Bathroom Humidity</span>
-                            <span class="font-mono text-blue-400">%</span>
-                        </div>
-                        <button hx-get="/api/sensor/history?id=bathroom-humidity" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
-                            📊 1H Trends
-                        </button>
-                    </div>
-                    <div class="flex items-baseline justify-between">
-                        <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-bathroom-humidity">${val_bathroom_humidity}</div>
-                        <div id="trend-bathroom-humidity">${trend_bathroom_humidity}</div>
-                    </div>
-                    <div id="chart-bathroom-humidity" class="h-8 w-full flex items-end">
-                        ${sparkline_bathroom_humidity}
-                    </div>
-                    <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
-                            <span class="font-semibold text-gray-200" id="avg-bathroom-humidity">${avg_bathroom_humidity}</span>
-                        </div>
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
-                            <span class="font-semibold text-indigo-400" id="pred-bathroom-humidity">${pred_bathroom_humidity}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Power Meter Card -->
-                <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-yellow-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-200">Power Meter</span>
-                            <span class="font-mono text-yellow-400">W</span>
-                        </div>
-                        <button hx-get="/api/sensor/history?id=main-power-meter" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
-                            📊 1H Trends
-                        </button>
-                    </div>
-                    <div class="flex items-baseline justify-between">
-                        <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-main-power-meter">${val_main_power_meter}</div>
-                        <div id="trend-main-power-meter">${trend_main_power_meter}</div>
-                    </div>
-                    <div id="chart-main-power-meter" class="h-8 w-full flex items-end">
-                        ${sparkline_main_power_meter}
-                    </div>
-                    <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
-                            <span class="font-semibold text-gray-200" id="avg-main-power-meter">${avg_main_power_meter}</span>
-                        </div>
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
-                            <span class="font-semibold text-indigo-400" id="pred-main-power-meter">${pred_main_power_meter}</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Living Room AQI Card -->
-                <div class="relative overflow-hidden glass-card rounded-2xl p-6 flex flex-col gap-4 border-l-4 border-l-emerald-500 hover:translate-y-[-2px] transition-all duration-200">
-                    <div class="flex justify-between items-center text-gray-400 text-sm font-medium">
-                        <div class="flex items-center gap-2">
-                            <span class="font-semibold text-gray-200">Living Room AQI</span>
-                            <span class="font-mono text-emerald-400">AQI</span>
-                        </div>
-                        <button hx-get="/api/sensor/history?id=living-room-aqi" hx-target="#modal-container" hx-swap="innerHTML" class="text-xs font-mono px-2 py-0.5 rounded bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 transition-all">
-                            📊 1H Trends
-                        </button>
-                    </div>
-                    <div class="flex items-baseline justify-between">
-                        <div class="text-4xl font-extrabold font-mono tracking-tight text-white" id="val-living-room-aqi">${val_living_room_aqi}</div>
-                        <div id="trend-living-room-aqi">${trend_living_room_aqi}</div>
-                    </div>
-                    <div id="chart-living-room-aqi" class="h-8 w-full flex items-end">
-                        ${sparkline_living_room_aqi}
-                    </div>
-                    <div class="flex flex-col gap-1.5 pt-2 border-t border-white/5 font-mono text-xs">
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-indigo-300/90 underline decoration-indigo-500/30 decoration-dashed" title="JEP 461: Stream Gatherers custom sliding window average calculation">⚡ Gatherer (JEP 461):</span>
-                            <span class="font-semibold text-gray-200" id="avg-living-room-aqi">${avg_living_room_aqi}</span>
-                        </div>
-                        <div class="text-gray-400 flex items-center justify-between">
-                            <span class="cursor-help text-purple-300/90 underline decoration-purple-500/30 decoration-dashed" title="JEP 469: Vector API Incubator hardware-accelerated SIMD linear regression">📐 Vector API (JEP 469):</span>
-                            <span class="font-semibold text-indigo-400" id="pred-living-room-aqi">${pred_living_room_aqi}</span>
-                        </div>
+                <!-- Recent Telemetry Log Table -->
+                <div class="card" style="margin-top: 1.5rem;">
+                    <h3 style="font-size: 1rem; font-weight: 700; margin-bottom: 1rem; color: #fff;">Live Telemetry Ingestion Stream</h3>
+                    <div style="max-height: 280px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Sensor ID</th>
+                                    <th>Type</th>
+                                    <th>Reading</th>
+                                </tr>
+                            </thead>
+                            <tbody id="log-body" sse-swap="reading" hx-swap="afterbegin">
+                                ${log_table_body}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
             </div>
 
-            <!-- Recent Telemetry Log Stream Table -->
-            <div class="glass-card rounded-2xl p-6 flex flex-col gap-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-lg font-bold tracking-tight">Live Telemetry Ingestion Log</span>
-                    <span class="text-xs font-mono text-emerald-400 flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-dot"></span> SSE Streaming
-                    </span>
+            <!-- TAB 2: CONTROLS & SIMULATOR -->
+            <div id="tab-controls" class="hidden-tab">
+                ${controls_panel}
+            </div>
+
+            <!-- TAB 3: UNIFIED JDK ARCHITECTURE -->
+            <div id="tab-architecture" class="hidden-tab">
+                <div class="card">
+                    <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--border-card); margin-bottom: 1.5rem;">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                                🏛️
+                            </div>
+                            <div>
+                                <h3 style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">Modern Java JEP Architecture</h3>
+                                <p style="font-size: 0.75rem; color: var(--text-sub); font-family: var(--font-mono); margin: 0;">Complete JEP Reference & Technical Implementation Blueprint</p>
+                            </div>
+                        </div>
+                        <button hx-get="/api/architecture" hx-target="#modal-container" hx-swap="innerHTML" class="btn btn-primary" title="Open Glassmorphic Blueprint Modal">
+                            🔍 Open Modal View
+                        </button>
+                    </div>
+
+                    <!-- 6-JEP Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem;">
+
+                        <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(249, 115, 22, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--orange); text-transform: uppercase;">1. Concurrency</span>
+                                <span class="badge" style="color: var(--orange); border-color: rgba(249, 115, 22, 0.3);">JEP 444 & JEP 525</span>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Virtual Threads & Structured Concurrency</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                Executes thousands of lightweight sensor loops using <code style="color: #fdba74; background: rgba(249, 115, 22, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">Thread.ofVirtual()</code> & scoped task scopes without thread starvation.
+                            </p>
+                        </div>
+
+                        <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(99, 102, 241, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--indigo); text-transform: uppercase;">2. Stream Processing</span>
+                                <span class="badge" style="color: var(--indigo); border-color: rgba(99, 102, 241, 0.3);">JEP 461</span>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Custom Stream Gatherers</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                Stateful intermediate stream operations calculating sliding window moving averages dynamically over sensor streams: <code style="color: #c7d2fe; background: rgba(99, 102, 241, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">stream.gather(movingAverage(5))</code>.
+                            </p>
+                        </div>
+
+                        <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(168, 85, 247, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--purple); text-transform: uppercase;">3. Hardware Math</span>
+                                <span class="badge" style="color: var(--purple); border-color: rgba(168, 85, 247, 0.3);">JEP 469 (Vector API)</span>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">SIMD Linear Regression</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                Vectorized parallel computations on CPU 256/512-bit register lanes for instant linear forecasting of environmental trend lines.
+                            </p>
+                        </div>
+
+                        <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(16, 185, 129, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--emerald); text-transform: uppercase;">4. Lazy Initialization</span>
+                                <span class="badge" style="color: var(--emerald); border-color: rgba(16, 185, 129, 0.3);">JEP 526</span>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Lazy Constants & Caching</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                Performance-focused, on-demand initialization of unmodifiable template assets in <code style="color: #a7f3d0; background: rgba(16, 185, 129, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">StaticFileHandler</code>.
+                            </p>
+                        </div>
+
+                        <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(59, 130, 246, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--blue); text-transform: uppercase;">5. Networking & SSE</span>
+                                <span class="badge" style="color: var(--blue); border-color: rgba(59, 130, 246, 0.3);">JEP 517</span>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">HTTP/3 Client & SSE Transport</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                Pushes live OOB HTML fragments over SSE connections to HTMX frontend using non-blocking virtual thread channels.
+                            </p>
+                        </div>
+
+                        <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(245, 158, 11, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--amber); text-transform: uppercase;">6. Language Features</span>
+                                <span class="badge" style="color: var(--amber); border-color: rgba(245, 158, 11, 0.3);">JEP 530 & JDK 21 Records</span>
+                            </div>
+                            <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Pattern Matching & Sealed Results</h4>
+                            <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                Polymorphic anomaly detection & sealed <code style="color: #fde68a; background: rgba(245, 158, 11, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">Result&lt;T, E&gt;</code> monadic error handling pipelines.
+                            </p>
+                        </div>
+
+                    </div>
                 </div>
-                <div class="overflow-x-auto max-h-[360px] overflow-y-auto pr-1">
-                    <table class="w-full border-collapse text-left text-sm font-mono">
-                        <thead>
-                            <tr class="text-gray-400 text-xs font-semibold uppercase tracking-wider">
-                                <th class="py-3 px-4 border-b border-white/10">Timestamp</th>
-                                <th class="py-3 px-4 border-b border-white/10">Sensor ID</th>
-                                <th class="py-3 px-4 border-b border-white/10">Type</th>
-                                <th class="py-3 px-4 border-b border-white/10">Reading</th>
-                            </tr>
-                        </thead>
-                        <tbody id="log-body" sse-swap="reading" hx-swap="afterbegin">
-                            ${log_table_body}
-                        </tbody>
-                    </table>
+            </div>
+
+        </div>
+
+        <!-- Right Sidebar: Security & Alerts Log -->
+        <div>
+            <div class="card" style="position: sticky; top: 6rem;">
+                <h3 style="font-size: 0.9rem; font-weight: 700; margin-bottom: 1rem; color: #fff; display: flex; justify-content: space-between; align-items: center;">
+                    <span>Security & Alerts</span>
+                    <span class="badge" style="color: var(--red);">Live</span>
+                </h3>
+                <div id="alerts-list" style="display: flex; flex-direction: column; gap: 0.75rem;" sse-swap="alert" hx-swap="afterbegin">
+                    ${alerts_list}
                 </div>
             </div>
         </div>
 
-        <!-- Security & Anomaly Alerts Sidebar -->
-        <div class="flex flex-col gap-5 glass-card rounded-2xl p-6 backdrop-blur-xl max-h-[calc(100vh-120px)] sticky top-[90px]">
-            <div class="flex justify-between items-center border-b border-white/10 pb-4">
-                <div class="flex items-center gap-2">
-                    <span class="text-lg font-bold tracking-tight">Security & Anomalies</span>
-                </div>
-                <span class="text-xs font-mono px-2.5 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 font-semibold">Live Monitoring</span>
-            </div>
-            <div id="alerts-list" class="flex flex-col gap-4 overflow-y-auto flex-grow pr-1"
-                 sse-swap="alert" hx-swap="afterbegin">
-                ${alerts_list}
-            </div>
-        </div>
     </main>
 
     <!-- OOB HTMX Target for History Inspector Modal -->
     <div id="modal-container"></div>
 
-    <!-- Keyboard Shortcuts Script (Esc: Close Modal, D: Run Demo, Space: Toggle Simulator) -->
     <script>
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            document.getElementById('tab-monitoring').classList.add('hidden-tab');
+            document.getElementById('tab-controls').classList.add('hidden-tab');
+            document.getElementById('tab-architecture').classList.add('hidden-tab');
+
+            document.getElementById(tabId).classList.remove('hidden-tab');
+        }
+
         let audioEnabled = true;
         let audioCtx = null;
 
@@ -288,9 +354,6 @@
             const btn = document.getElementById('audio-toggle-btn');
             if (btn) {
                 btn.innerText = audioEnabled ? '🔊 Audio: On' : '🔇 Audio: Muted';
-                btn.className = audioEnabled 
-                    ? 'px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-white/10 text-xs font-mono font-medium transition-all flex items-center gap-1.5'
-                    : 'px-3 py-1.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-mono font-medium transition-all flex items-center gap-1.5';
             }
         }
 

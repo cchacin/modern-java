@@ -4,12 +4,10 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import org.acme.analysis.*;
-import org.acme.model.*;
 
 /**
  * Handles HTTP GET /api/architecture requests. Renders an interactive glassmorphic modal detailing
- * the full Modern Java (JDK 26) architecture pipeline for hackathon judges.
+ * all Modern Java (JDK 21–26) JEPs showcased in the system.
  */
 public final class ArchitectureModalHandler implements HttpHandler {
 
@@ -22,77 +20,100 @@ public final class ArchitectureModalHandler implements HttpHandler {
 
         var modalHtml =
                 """
-                <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md transition-all" id="architecture-modal" style="position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background-color: rgba(2, 6, 23, 0.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); padding: 1rem;">
-                    <div class="relative w-full max-w-4xl glass-card rounded-2xl border border-white/10 p-6 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden" style="position: relative; width: 100%%; max-width: 56rem; max-height: 90vh; overflow-y: auto;">
+                <link rel="stylesheet" href="/main.css">
+                <div class="modal-overlay" id="architecture-modal">
+                    <div class="modal-card">
 
                         <!-- Header -->
-                        <div class="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-xl">
+                        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--border-card); margin-bottom: 1.5rem;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                                <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.3); display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
                                     🏛️
                                 </div>
                                 <div>
-                                    <h3 class="text-lg font-bold text-white tracking-tight font-mono">JDK 26 Architecture Pipeline</h3>
-                                    <p class="text-xs text-slate-400 font-mono">Modern Java in the Wild — System Technical Blueprint</p>
+                                    <h3 style="font-size: 1.15rem; font-weight: 700; color: #ffffff; font-family: var(--font-mono); margin: 0;">JDK 26 Architecture Pipeline</h3>
+                                    <p style="font-size: 0.75rem; color: var(--text-sub); font-family: var(--font-mono); margin: 0;">Complete JEP Reference & Technical Implementation Blueprint</p>
                                 </div>
                             </div>
-                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white flex items-center justify-center font-bold text-sm transition-all">
+                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="modal-close-icon" title="Close Modal (Esc)">
                                 ✕
                             </button>
                         </div>
 
-                        <!-- Architecture Pipeline Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <!-- 6-JEP Grid -->
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
 
-                            <div class="p-4 rounded-xl bg-slate-900/50 border border-orange-500/30 flex flex-col gap-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-mono font-bold text-orange-400 uppercase">1. Ingestion & Tasks</span>
-                                    <span class="px-2 py-0.5 rounded bg-orange-500/20 text-orange-300 font-mono text-[10px]">JEP 444 & JEP 525</span>
+                            <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(249, 115, 22, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--orange); text-transform: uppercase;">1. Concurrency</span>
+                                    <span class="badge" style="color: var(--orange); border-color: rgba(249, 115, 22, 0.3);">JEP 444 & JEP 525</span>
                                 </div>
-                                <h4 class="text-sm font-bold text-white">Virtual Threads & Structured Concurrency</h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Executes thousands of concurrent sensor stream loops without thread starvation using <code class="text-orange-300">Thread.ofVirtual()</code> and scoped task lifetimes.
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Virtual Threads & Structured Concurrency</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                    Executes thousands of lightweight sensor loops using <code style="color: var(--orange); background: rgba(249, 115, 22, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">Thread.ofVirtual()</code> & scoped task scopes without thread starvation.
                                 </p>
                             </div>
 
-                            <div class="p-4 rounded-xl bg-slate-900/50 border border-indigo-500/30 flex flex-col gap-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-mono font-bold text-indigo-400 uppercase">2. Stream Processing</span>
-                                    <span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-mono text-[10px]">JEP 461</span>
+                            <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(99, 102, 241, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--indigo); text-transform: uppercase;">2. Stream Processing</span>
+                                    <span class="badge" style="color: var(--indigo); border-color: rgba(99, 102, 241, 0.3);">JEP 461</span>
                                 </div>
-                                <h4 class="text-sm font-bold text-white">Custom Stream Gatherers</h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Stateful intermediate stream operations calculating sliding window moving averages dynamically over sensor streams: <code class="text-indigo-300">stream.gather(movingAverage(5))</code>.
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Custom Stream Gatherers</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                    Stateful intermediate stream operations calculating sliding window moving averages dynamically over sensor streams: <code style="color: var(--indigo); background: rgba(99, 102, 241, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">stream.gather(movingAverage(5))</code>.
                                 </p>
                             </div>
 
-                            <div class="p-4 rounded-xl bg-slate-900/50 border border-purple-500/30 flex flex-col gap-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-mono font-bold text-purple-400 uppercase">3. Hardware Math</span>
-                                    <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 font-mono text-[10px]">JEP 469 (Vector API)</span>
+                            <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(168, 85, 247, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--purple); text-transform: uppercase;">3. Hardware Math</span>
+                                    <span class="badge" style="color: var(--purple); border-color: rgba(168, 85, 247, 0.3);">JEP 469 (Vector API)</span>
                                 </div>
-                                <h4 class="text-sm font-bold text-white">SIMD Linear Regression</h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">SIMD Linear Regression</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
                                     Vectorized parallel computations on CPU 256/512-bit register lanes for instant linear forecasting of environmental trend lines.
                                 </p>
                             </div>
 
-                            <div class="p-4 rounded-xl bg-slate-900/50 border border-emerald-500/30 flex flex-col gap-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-mono font-bold text-emerald-400 uppercase">4. Delivery & UI</span>
-                                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px]">JEP 517 & Sealed Types</span>
+                            <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(16, 185, 129, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--emerald); text-transform: uppercase;">4. Lazy Initialization</span>
+                                    <span class="badge" style="color: var(--emerald); border-color: rgba(16, 185, 129, 0.3);">JEP 526</span>
                                 </div>
-                                <h4 class="text-sm font-bold text-white">HTTP/3 SSE & Sealed Result Monad</h4>
-                                <p class="text-xs text-slate-400 leading-relaxed">
-                                    Pushes live OOB HTML fragments down SSE connections using strongly-typed sealed <code class="text-emerald-300">Result&lt;Reading, Alert&gt;</code> monad pattern.
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Lazy Constants & Caching</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                    Performance-focused, on-demand initialization of unmodifiable template assets in <code style="color: var(--emerald); background: rgba(16, 185, 129, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">StaticFileHandler</code>.
+                                </p>
+                            </div>
+
+                            <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(59, 130, 246, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--blue); text-transform: uppercase;">5. Networking & SSE</span>
+                                    <span class="badge" style="color: var(--blue); border-color: rgba(59, 130, 246, 0.3);">JEP 517</span>
+                                </div>
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">HTTP/3 Client & SSE Transport</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                    Pushes live OOB HTML fragments over SSE connections to HTMX frontend using non-blocking virtual thread channels.
+                                </p>
+                            </div>
+
+                            <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(245, 158, 11, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                                <div style="display: flex; align-items: center; justify-content: space-between;">
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--amber); text-transform: uppercase;">6. Language Features</span>
+                                    <span class="badge" style="color: var(--amber); border-color: rgba(245, 158, 11, 0.3);">JEP 530 & JDK 21 Records</span>
+                                </div>
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Pattern Matching & Sealed Results</h4>
+                                <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
+                                    Polymorphic anomaly detection & sealed <code style="color: var(--amber); background: rgba(245, 158, 11, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">Result&lt;T, E&gt;</code> monadic error handling pipelines.
                                 </p>
                             </div>
 
                         </div>
 
                         <!-- Footer Actions -->
-                        <div class="flex items-center justify-end pt-4 border-t border-white/10">
-                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono font-medium transition-all">
+                        <div style="display: flex; align-items: center; justify-content: flex-end; padding-top: 1rem; border-top: 1px solid var(--border-card);">
+                            <button hx-get="/api/modal/close" hx-target="#modal-container" hx-swap="innerHTML" class="btn btn-secondary">
                                 Close Architecture View
                             </button>
                         </div>
