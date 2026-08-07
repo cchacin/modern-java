@@ -138,9 +138,6 @@ public final class TelemetryRepository {
     }
 
     private static String cleanPath(String rawPath) {
-        if (rawPath.startsWith("jdbc:sqlite:")) {
-            return rawPath.substring("jdbc:sqlite:".length());
-        }
         if (rawPath.startsWith("file:")) {
             return rawPath.substring("file:".length());
         }

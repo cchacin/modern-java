@@ -96,13 +96,11 @@ class TelemetryRepositoryTest implements WithAssertions {
 
         @Test
         void shouldHandlePrefixesAndRootPathsInStorageConfig() {
-            var repo1 = new TelemetryRepository("jdbc:sqlite:target/test-sqlite-prefix.dat");
-            var repo2 = new TelemetryRepository("file:target/test-file-prefix.dat");
-            var repo3 = new TelemetryRepository("standalone-test.dat");
+            var repo1 = new TelemetryRepository("file:target/test-file-prefix.dat");
+            var repo2 = new TelemetryRepository("standalone-test.dat");
 
             assertThat(repo1).isNotNull();
             assertThat(repo2).isNotNull();
-            assertThat(repo3).isNotNull();
         }
 
         @Test
