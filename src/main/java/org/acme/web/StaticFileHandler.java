@@ -12,8 +12,9 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.model.Alert;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
 
 public class StaticFileHandler implements HttpHandler {
 

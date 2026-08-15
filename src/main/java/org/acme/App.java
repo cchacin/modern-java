@@ -1,17 +1,15 @@
 package org.acme;
 
 import java.io.IOException;
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
-import org.acme.analysis.*;
-import org.acme.model.*;
-import org.acme.simulator.*;
-import org.acme.storage.*;
-import org.acme.web.*;
+import org.acme.simulator.SensorNetworkSimulator;
+import org.acme.storage.TelemetryRepository;
+import org.acme.util.TraceLogger;
+import org.acme.web.HubServer;
 
 public final class App {
 
-    private static final Logger LOGGER = System.getLogger(App.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(App.class);
 
     public static void main(String[] args) {
         System.setProperty(

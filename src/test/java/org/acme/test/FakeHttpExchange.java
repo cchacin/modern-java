@@ -4,16 +4,13 @@ import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpContext;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpPrincipal;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
-import org.acme.analysis.*;
-import org.acme.model.*;
-import org.acme.simulator.*;
-import org.acme.storage.*;
-import org.acme.web.*;
+import java.nio.charset.StandardCharsets;
 
 public class FakeHttpExchange extends HttpExchange {
     private final String method;
@@ -63,13 +60,13 @@ public class FakeHttpExchange extends HttpExchange {
 
     public void setRequestBody(String body) {
         if (body != null) {
-            this.requestBodyBytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            this.requestBodyBytes = body.getBytes(StandardCharsets.UTF_8);
         }
     }
 
     @Override
     public InputStream getRequestBody() {
-        return new java.io.ByteArrayInputStream(requestBodyBytes);
+        return new ByteArrayInputStream(requestBodyBytes);
     }
 
     @Override

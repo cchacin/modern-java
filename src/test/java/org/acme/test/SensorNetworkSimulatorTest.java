@@ -2,11 +2,12 @@ package org.acme.test;
 
 import java.time.Duration;
 import java.util.List;
-import org.acme.analysis.*;
-import org.acme.model.*;
-import org.acme.simulator.*;
-import org.acme.storage.*;
-import org.acme.web.*;
+import org.acme.analysis.TelemetryAnalyzer;
+import org.acme.model.FaultType;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
+import org.acme.simulator.SensorDevice;
+import org.acme.simulator.SensorNetworkSimulator;
 import org.assertj.core.api.WithAssertions;
 import org.awaitility.Awaitility;
 import org.junit.jupiter.api.Nested;

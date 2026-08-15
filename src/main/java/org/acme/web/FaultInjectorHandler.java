@@ -3,17 +3,16 @@ package org.acme.web;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.function.Consumer;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.model.FaultType;
+import org.acme.util.TraceLogger;
 
 public class FaultInjectorHandler implements HttpHandler {
 
-    private static final Logger LOGGER = System.getLogger(FaultInjectorHandler.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(FaultInjectorHandler.class);
 
     private final Consumer<FaultType> faultInjector;
 

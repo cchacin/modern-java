@@ -1,6 +1,5 @@
 package org.acme.analysis;
 
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,11 +16,15 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import org.acme.model.*;
+import org.acme.model.Alert;
+import org.acme.model.HazardType;
+import org.acme.model.Result;
+import org.acme.model.SensorReading;
+import org.acme.util.TraceLogger;
 
 public final class TelemetryAnalyzer {
 
-    private static final Logger LOGGER = System.getLogger(TelemetryAnalyzer.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(TelemetryAnalyzer.class);
 
     private static final int MAX_HISTORY_PER_SENSOR = 50;
     private static final int WINDOW_SIZE = 5;

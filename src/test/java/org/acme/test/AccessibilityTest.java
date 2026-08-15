@@ -4,7 +4,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
-import org.acme.web.*;
+import java.util.List;
+import org.acme.web.ArchitectureModalHandler;
+import org.acme.web.HubServer;
+import org.acme.web.SensorHistoryHandler;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -94,7 +97,7 @@ class AccessibilityTest implements WithAssertions {
 
         @Test
         void historyModalShouldContainDialogRoleAndAriaAttributes() {
-            var handler = new SensorHistoryHandler((id, limit) -> java.util.List.of());
+            var handler = new SensorHistoryHandler((id, limit) -> List.of());
             var exchange = new FakeHttpExchange("GET", "/api/sensor/history?id=living-room-temp");
             assertThatCode(() -> handler.handle(exchange)).doesNotThrowAnyException();
 

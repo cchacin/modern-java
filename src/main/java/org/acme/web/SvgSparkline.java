@@ -1,8 +1,6 @@
 package org.acme.web;
 
 import java.util.Locale;
-import org.acme.analysis.*;
-import org.acme.model.*;
 
 public final class SvgSparkline {
 

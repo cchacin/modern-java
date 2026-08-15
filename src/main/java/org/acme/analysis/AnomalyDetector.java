@@ -1,20 +1,31 @@
 package org.acme.analysis;
 
 import java.util.Optional;
-import org.acme.model.*;
+import org.acme.model.Alert;
+import org.acme.model.Result;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
 
 public final class AnomalyDetector {
 
     private AnomalyDetector() {}
 
     /**
-     * Inspects a sensor reading against its historical rolling average to detect anomalies. Uses
-     * Java Pattern Matching for switch and record deconstruction.
+     * Evaluates a sensor reading against its historical rolling average using Pattern Matching with
+     * record deconstruction, returning a sealed Result monad.
      *
      * @param reading the sensor reading to check
      * @param rollingAverage the moving average of the sensor's values
-     * @return an Optional containing an Alert if an anomaly is detected, or empty otherwise
+     * @return Result.Success(reading) if nominal, or Result.Failure(alert) if an anomaly occurs
      */
+    public static Result<SensorReading, Alert> detectResult(
+            SensorReading reading, double rollingAverage) {
+        return detect(reading, rollingAverage)
+                .<Result<SensorReading, Alert>>map(Result::failure)
+                .orElseGet(() -> Result.success(reading));
+    }
+
+    /** Inspects a sensor reading against its historical rolling average to detect anomalies. */
     public static Optional<Alert> detect(SensorReading reading, double rollingAverage) {
         return switch (reading) {
             // Sensor hardware failure / crash

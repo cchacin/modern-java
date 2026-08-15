@@ -78,12 +78,12 @@ public final class ArchitectureModalHandler implements HttpHandler {
 
                             <div class="card" style="background: rgba(15, 23, 42, 0.6); border-color: rgba(16, 185, 129, 0.35); padding: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
                                 <div style="display: flex; align-items: center; justify-content: space-between;">
-                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--emerald); text-transform: uppercase;">4. Delivery & UI</span>
-                                    <span class="badge" style="color: var(--emerald); border-color: rgba(16, 185, 129, 0.3);">JEP 517 & JEP 530</span>
+                                    <span style="font-size: 0.75rem; font-family: var(--font-mono); font-weight: 700; color: var(--emerald); text-transform: uppercase;">4. Delivery, Tracing & UI</span>
+                                    <span class="badge" style="color: var(--emerald); border-color: rgba(16, 185, 129, 0.3);">JEP 487, 517 & 530</span>
                                 </div>
-                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">HTTP/3 SSE & Sealed Pattern Matching</h4>
+                                <h4 style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin: 0;">Scoped Values Tracing & SSE Monads</h4>
                                 <p style="font-size: 0.8rem; color: var(--text-sub); line-height: 1.5; margin: 0;">
-                                    Pushes live OOB HTML fragments down SSE connections using strongly-typed sealed <code style="color: #a7f3d0; background: rgba(16, 185, 129, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">Result&lt;Reading, Alert&gt;</code> monad pattern.
+                                    Binds request-scoped <code style="color: #a7f3d0; background: rgba(16, 185, 129, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">TRACE_ID</code> context (JEP 487) across Virtual Threads without ThreadLocal leaks, streaming SSE fragments via sealed <code style="color: #a7f3d0; background: rgba(16, 185, 129, 0.1); padding: 0.1rem 0.3rem; border-radius: 4px;">Result&lt;Reading, Alert&gt;</code> monads.
                                 </p>
                             </div>
 

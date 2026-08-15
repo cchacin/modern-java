@@ -2,8 +2,8 @@ package org.acme.web;
 
 import java.util.List;
 import java.util.Locale;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.analysis.AnomalyDetector;
+import org.acme.model.SensorReading;
 
 public final class SvgHistoricalChart {
 

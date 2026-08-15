@@ -1,11 +1,13 @@
 package org.acme.test;
 
 import java.time.Instant;
-import org.acme.analysis.*;
-import org.acme.model.*;
-import org.acme.simulator.*;
-import org.acme.storage.*;
-import org.acme.web.*;
+import org.acme.analysis.AnomalyDetector;
+import org.acme.model.Alert;
+import org.acme.model.FaultType;
+import org.acme.model.Result;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
+import org.acme.simulator.SensorDevice;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

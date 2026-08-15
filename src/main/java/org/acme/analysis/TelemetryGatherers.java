@@ -1,7 +1,6 @@
 package org.acme.analysis;
 
 import java.util.stream.Gatherer;
-import org.acme.model.*;
 
 public final class TelemetryGatherers {
 

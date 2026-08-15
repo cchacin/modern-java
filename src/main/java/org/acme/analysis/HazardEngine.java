@@ -3,18 +3,32 @@ package org.acme.analysis;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import org.acme.model.*;
+import org.acme.model.AlertSeverity;
+import org.acme.model.CompoundHazard;
+import org.acme.model.HazardType;
+import org.acme.model.Result;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
 
 public final class HazardEngine {
 
     private HazardEngine() {}
 
     /**
+     * Correlates recent sensor readings across the network to evaluate compound multi-sensor
+     * hazards, returning a functional Result monad.
+     */
+    public static Result<CompoundHazard, String> evaluateResult(
+            List<SensorReading> recentReadings) {
+        return evaluate(recentReadings)
+                .<Result<CompoundHazard, String>>map(Result::success)
+                .orElseGet(
+                        () -> Result.failure("System nominal: No compound hazard conditions met"));
+    }
+
+    /**
      * Correlates recent sensor readings across the network to detect compound multi-sensor hazards.
      * Uses Stream queries and pattern matching on sensor types and values.
-     *
-     * @param recentReadings snapshot of recent sensor readings
-     * @return Optional containing a CompoundHazard if a correlated hazard condition is met
      */
     public static Optional<CompoundHazard> evaluate(List<SensorReading> recentReadings) {
         if (recentReadings == null || recentReadings.isEmpty()) {

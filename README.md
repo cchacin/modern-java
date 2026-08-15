@@ -46,6 +46,9 @@ high-throughput, real-time predictive gateway server** in pure Java:
   CPU register lanes.
 - **Structured Concurrency** coordinates background simulator task scopes
   safely.
+- **Scoped Values (JEP 487)** inject immutable request-scoped tracing context
+  (`X-Request-ID`) across Virtual Threads and Structured Concurrency without
+  `ThreadLocal` memory leaks.
 - **Hypermedia-driven Web Dashboard (HTMX + SSE)** streams live out-of-band UI
   updates without client-side framework bloat.
 
@@ -82,6 +85,7 @@ showcases 8 flagship JDK JEPs:
 | **Lazy Constants** ([JEP 526](https://openjdk.org/jeps/526))          | `StaticFileHandler.java`                  | Provides thread-safe, on-demand initialization of unmodifiable HTML/CSS static assets via `LazyConstant<T>`.                          |
 | **HTTP/3 & SSE Transport** ([JEP 517](https://openjdk.org/jeps/517))  | `SseHandler.java`                         | Low-latency non-blocking Server-Sent Events pushing live telemetry updates directly to web browsers.                                  |
 | **Primitive Type Patterns** ([JEP 530](https://openjdk.org/jeps/530)) | `AnomalyDetector.java`                    | Pattern matching with explicit primitive type deconstruction (`double val`) in `switch` expressions.                                  |
+| **Scoped Values (Tracing)** ([JEP 487](https://openjdk.org/jeps/487)) | `TraceContext.java`, `TracingHttpHandlerDecorator.java` | Binds immutable request-scoped trace context (`X-Request-ID`) across Virtual Threads & Structured Concurrency without `ThreadLocal` memory leaks. |
 | **Sealed Types & Record Patterns**                                    | `Result.java`, `HazardEngine.java`        | Strongly-typed functional monad pattern (`Result.Success` / `Result.Failure`) for error handling without exceptions.                  |
 
 ---

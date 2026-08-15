@@ -2,11 +2,9 @@ package org.acme.test;
 
 import java.time.Instant;
 import java.util.List;
-import org.acme.analysis.*;
-import org.acme.model.*;
-import org.acme.simulator.*;
-import org.acme.storage.*;
-import org.acme.web.*;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
+import org.acme.web.SvgHistoricalChart;
 import org.assertj.core.api.WithAssertions;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

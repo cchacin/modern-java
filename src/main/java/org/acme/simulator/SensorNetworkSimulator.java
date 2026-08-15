@@ -1,17 +1,19 @@
 package org.acme.simulator;
 
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.StructuredTaskScope;
 import java.util.function.Consumer;
-import org.acme.model.*;
+import org.acme.model.FaultType;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
+import org.acme.util.TraceLogger;
 
 public final class SensorNetworkSimulator {
 
-    private static final Logger LOGGER = System.getLogger(SensorNetworkSimulator.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(SensorNetworkSimulator.class);
 
     private final Consumer<SensorReading> readingConsumer;
     private final List<SensorDevice> devices;
@@ -81,8 +83,15 @@ public final class SensorNetworkSimulator {
     private Void runDeviceSimulation(SensorDevice device) {
         while (running && !Thread.currentThread().isInterrupted()) {
             try {
-                var reading = device.generateReading();
-                readingConsumer.accept(reading);
+                device.generateReadingResult()
+                        .onSuccess(readingConsumer)
+                        .onFailure(
+                                err ->
+                                        LOGGER.log(
+                                                Level.WARNING,
+                                                "Error in sensor simulator ''{0}'': {1}",
+                                                device.getId(),
+                                                err));
                 Thread.sleep(device.getIntervalMillis());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

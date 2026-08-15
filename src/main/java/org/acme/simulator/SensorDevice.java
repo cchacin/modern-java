@@ -3,7 +3,10 @@ package org.acme.simulator;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.random.RandomGenerator;
-import org.acme.model.*;
+import org.acme.model.FaultType;
+import org.acme.model.Result;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
 
 public class SensorDevice {
     private final String id;
@@ -42,10 +45,16 @@ public class SensorDevice {
         this.pendingFault = Objects.requireNonNull(fault, "Fault type cannot be null");
     }
 
-    /**
-     * Generates a new sensor reading. Realistic simulation with standard noise and occasional
-     * anomalies based on the configured anomalyChance.
-     */
+    /** Generates a new sensor reading wrapped in a functional Result monad. */
+    public Result<SensorReading, String> generateReadingResult() {
+        var reading = generateReading();
+        if (reading.value() < 0.0) {
+            return Result.failure("Simulated device failure for sensor: " + id);
+        }
+        return Result.success(reading);
+    }
+
+    /** Generates a new sensor reading directly. */
     public SensorReading generateReading() {
         var fault = pendingFault;
         if (fault != FaultType.NONE) {

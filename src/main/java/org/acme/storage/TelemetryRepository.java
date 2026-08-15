@@ -1,6 +1,5 @@
 package org.acme.storage;
 
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -13,8 +12,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.analysis.AnomalyDetector;
+import org.acme.analysis.TelemetryAnalyzer;
+import org.acme.analysis.VectorPredictor;
+import org.acme.model.Alert;
+import org.acme.model.HazardType;
+import org.acme.model.SensorReading;
+import org.acme.util.TraceLogger;
 
 /**
  * Pure Java 26 high-performance telemetry and alert repository with zero external binary
@@ -23,7 +27,7 @@ import org.acme.model.*;
  */
 public final class TelemetryRepository {
 
-    private static final Logger LOGGER = System.getLogger(TelemetryRepository.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(TelemetryRepository.class);
 
     private final String storagePath;
     private final Map<HazardType, Instant> hazardStates = new ConcurrentHashMap<>();

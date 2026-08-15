@@ -6,9 +6,8 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.function.Consumer;
-import java.util.logging.Logger;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.model.FaultType;
+import org.acme.util.TraceLogger;
 
 /**
  * Handles HTTP POST /api/scenario/reset requests. Clears all active security alerts, resets fault
@@ -17,7 +16,7 @@ import org.acme.model.*;
  */
 public final class SystemResetHandler implements HttpHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(SystemResetHandler.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(SystemResetHandler.class);
 
     private final Consumer<FaultType> faultInjector;
     private final Runnable alertsClearer;

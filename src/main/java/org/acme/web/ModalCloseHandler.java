@@ -3,8 +3,6 @@ package org.acme.web;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
-import org.acme.analysis.*;
-import org.acme.model.*;
 
 public final class ModalCloseHandler implements HttpHandler {
 

@@ -9,9 +9,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
-import java.util.logging.Logger;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.model.FaultType;
+import org.acme.util.TraceLogger;
 
 /**
  * Handles HTTP POST /api/scenario/demo requests. Spawns a background Virtual Thread that executes a
@@ -20,7 +19,7 @@ import org.acme.model.*;
  */
 public final class DemoScenarioHandler implements HttpHandler {
 
-    private static final Logger LOGGER = Logger.getLogger(DemoScenarioHandler.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(DemoScenarioHandler.class);
 
     @FunctionalInterface
     public interface Sleeper {

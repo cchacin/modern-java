@@ -3,7 +3,6 @@ package org.acme.analysis;
 import jdk.incubator.vector.DoubleVector;
 import jdk.incubator.vector.VectorOperators;
 import jdk.incubator.vector.VectorSpecies;
-import org.acme.model.*;
 
 public final class VectorPredictor {
 

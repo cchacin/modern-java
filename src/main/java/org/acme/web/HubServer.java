@@ -3,7 +3,6 @@ package org.acme.web;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -19,12 +18,16 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.model.Alert;
+import org.acme.model.FaultType;
+import org.acme.model.Result;
+import org.acme.model.SensorReading;
+import org.acme.model.SensorType;
+import org.acme.util.TraceLogger;
 
 public final class HubServer {
 
-    private static final Logger LOGGER = System.getLogger(HubServer.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(HubServer.class);
 
     private final int port;
     private final Supplier<List<SensorReading>> recentReadingsSupplier;
@@ -235,45 +238,63 @@ public final class HubServer {
 
         server.createContext(
                 "/",
-                new StaticFileHandler(
-                        recentReadingsSupplier,
-                        movingAverageCalculator,
-                        predictionCalculator,
-                        recentHistorySupplier,
-                        activeAlertsSupplier,
-                        simulatorRunningChecker));
-        server.createContext("/api/stream", new SseHandler(sseClients));
-        server.createContext("/api/simulator/start", new SimulatorStartHandler(simulatorStarter));
-        server.createContext("/api/simulator/stop", new SimulatorStopHandler(simulatorStopper));
-        server.createContext("/api/fault/inject", new FaultInjectorHandler(faultInjector));
-        server.createContext("/api/telemetry", new TelemetryIngestionHandler(telemetryIngestor));
+                new TracingHttpHandlerDecorator(
+                        new StaticFileHandler(
+                                recentReadingsSupplier,
+                                movingAverageCalculator,
+                                predictionCalculator,
+                                recentHistorySupplier,
+                                activeAlertsSupplier,
+                                simulatorRunningChecker)));
+        server.createContext(
+                "/api/stream", new TracingHttpHandlerDecorator(new SseHandler(sseClients)));
+        server.createContext(
+                "/api/simulator/start",
+                new TracingHttpHandlerDecorator(new SimulatorStartHandler(simulatorStarter)));
+        server.createContext(
+                "/api/simulator/stop",
+                new TracingHttpHandlerDecorator(new SimulatorStopHandler(simulatorStopper)));
+        server.createContext(
+                "/api/fault/inject",
+                new TracingHttpHandlerDecorator(new FaultInjectorHandler(faultInjector)));
+        server.createContext(
+                "/api/telemetry",
+                new TracingHttpHandlerDecorator(new TelemetryIngestionHandler(telemetryIngestor)));
         server.createContext(
                 "/api/sensor/history",
-                new SensorHistoryHandler(
-                        (id, limit) ->
-                                recentReadingsSupplier.get().stream()
-                                        .filter(r -> id.equals(r.sensorId()))
-                                        .toList()));
-        server.createContext("/api/modal/close", new ModalCloseHandler());
+                new TracingHttpHandlerDecorator(
+                        new SensorHistoryHandler(
+                                (id, limit) ->
+                                        recentReadingsSupplier.get().stream()
+                                                .filter(r -> id.equals(r.sensorId()))
+                                                .toList())));
+        server.createContext(
+                "/api/modal/close", new TracingHttpHandlerDecorator(new ModalCloseHandler()));
         server.createContext(
                 "/api/export/csv",
-                new CsvExportHandler(
-                        (id, limit) ->
-                                recentReadingsSupplier.get().stream()
-                                        .filter(r -> id.equals(r.sensorId()))
-                                        .toList()));
+                new TracingHttpHandlerDecorator(
+                        new CsvExportHandler(
+                                (id, limit) ->
+                                        recentReadingsSupplier.get().stream()
+                                                .filter(r -> id.equals(r.sensorId()))
+                                                .toList())));
         server.createContext(
                 "/api/scenario/demo",
-                new DemoScenarioHandler(
-                        simulatorStarter,
-                        simulatorStopper,
-                        faultInjector,
-                        alertsClearer,
-                        this::broadcastSseEvent,
-                        () -> renderControlsPanel(false)));
+                new TracingHttpHandlerDecorator(
+                        new DemoScenarioHandler(
+                                simulatorStarter,
+                                simulatorStopper,
+                                faultInjector,
+                                alertsClearer,
+                                this::broadcastSseEvent,
+                                () -> renderControlsPanel(false))));
         server.createContext(
-                "/api/scenario/reset", new SystemResetHandler(faultInjector, alertsClearer));
-        server.createContext("/api/architecture", new ArchitectureModalHandler());
+                "/api/scenario/reset",
+                new TracingHttpHandlerDecorator(
+                        new SystemResetHandler(faultInjector, alertsClearer)));
+        server.createContext(
+                "/api/architecture",
+                new TracingHttpHandlerDecorator(new ArchitectureModalHandler()));
 
         server.start();
         LOGGER.log(

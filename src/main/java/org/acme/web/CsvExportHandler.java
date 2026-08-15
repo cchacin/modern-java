@@ -7,8 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.model.SensorReading;
 
 public final class CsvExportHandler implements HttpHandler {
 

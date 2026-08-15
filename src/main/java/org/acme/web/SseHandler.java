@@ -4,17 +4,15 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.lang.System.Logger;
 import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
-import org.acme.analysis.*;
-import org.acme.model.*;
+import org.acme.util.TraceLogger;
 
 public class SseHandler implements HttpHandler {
 
-    private static final Logger LOGGER = System.getLogger(SseHandler.class.getName());
+    private static final TraceLogger LOGGER = TraceLogger.getLogger(SseHandler.class);
 
     private final List<PrintWriter> sseClients;
 
