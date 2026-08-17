@@ -19,10 +19,14 @@ the [Hackster.io Modern Java in the Wild Challenge](https://www.hackster.io/cont
 >    ```bash
 >    mvn clean verify exec:exec
 >    ```
-> 2. **Open Web Dashboard**: Navigate to **[http://localhost:8080](http://localhost:8080)**
-> 3. **Run Automated Demo**: Press **`D`** on your keyboard (or click `🎬 Run 12s Auto-Demo Scenario`) to watch a 12-second automated fire & grid overload hazard simulation!
+> 2. **Open Web Dashboard**: Navigate to
+     **[http://localhost:8080](http://localhost:8080)**
+> 3. **Run Automated Demo**: Press **`D`** on your keyboard (or click
+     `🎬 Run 12s Auto-Demo Scenario`) to watch a 12-second automated fire & grid
+     overload hazard simulation!
 >
-> ⌨️ **Keyboard Shortcuts**: `D` (Run Demo), `Space` (Start/Stop Sensors), `Esc` (Close Modals).
+> ⌨️ **Keyboard Shortcuts**: `D` (Run Demo), `Space` (Start/Stop Sensors), `Esc`
+(Close Modals).
 
 ---
 
@@ -76,17 +80,17 @@ high-throughput, real-time predictive gateway server** in pure Java:
 This application is built with **0 external compile/runtime dependencies** and
 showcases 8 flagship JDK JEPs:
 
-| Feature / JEP                                                         | Implementation Site                       | Technical Description                                                                                                                 |
-|:----------------------------------------------------------------------|:------------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------|
-| **Virtual Threads** ([JEP 444](https://openjdk.org/jeps/444))         | `HubServer.java`, `SensorDevice.java`     | Runs thousands of concurrent HTTP clients and sensor loop threads cleanly without carrier thread starvation.                          |
-| **Structured Concurrency** ([JEP 525](https://openjdk.org/jeps/525))  | `App.java`, `SensorNetworkSimulator.java` | Coordinates background sensor task scopes (`StructuredTaskScope`), guaranteeing clean lifecycle management and zero orphaned threads. |
-| **Stream Gatherers** ([JEP 461](https://openjdk.org/jeps/461))        | `TelemetryGatherers.java`                 | Implements stateful intermediate stream operations calculating sliding window moving averages: `stream.gather(movingAverage(5))`.     |
-| **Vector API (SIMD)** ([JEP 469](https://openjdk.org/jeps/469))       | `VectorPredictor.java`                    | Executes parallel hardware-accelerated linear regression over `DoubleVector` registers to predict sensor values 5 steps ahead.        |
-| **Lazy Constants** ([JEP 526](https://openjdk.org/jeps/526))          | `StaticFileHandler.java`                  | Provides thread-safe, on-demand initialization of unmodifiable HTML/CSS static assets via `LazyConstant<T>`.                          |
-| **HTTP/3 & SSE Transport** ([JEP 517](https://openjdk.org/jeps/517))  | `SseHandler.java`                         | Low-latency non-blocking Server-Sent Events pushing live telemetry updates directly to web browsers.                                  |
-| **Primitive Type Patterns** ([JEP 530](https://openjdk.org/jeps/530)) | `AnomalyDetector.java`                    | Pattern matching with explicit primitive type deconstruction (`double val`) in `switch` expressions.                                  |
+| Feature / JEP                                                         | Implementation Site                                     | Technical Description                                                                                                                             |
+|:----------------------------------------------------------------------|:--------------------------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Virtual Threads** ([JEP 444](https://openjdk.org/jeps/444))         | `HubServer.java`, `SensorDevice.java`                   | Runs thousands of concurrent HTTP clients and sensor loop threads cleanly without carrier thread starvation.                                      |
+| **Structured Concurrency** ([JEP 525](https://openjdk.org/jeps/525))  | `App.java`, `SensorNetworkSimulator.java`               | Coordinates background sensor task scopes (`StructuredTaskScope`), guaranteeing clean lifecycle management and zero orphaned threads.             |
+| **Stream Gatherers** ([JEP 461](https://openjdk.org/jeps/461))        | `TelemetryGatherers.java`                               | Implements stateful intermediate stream operations calculating sliding window moving averages: `stream.gather(movingAverage(5))`.                 |
+| **Vector API (SIMD)** ([JEP 469](https://openjdk.org/jeps/469))       | `VectorPredictor.java`                                  | Executes parallel hardware-accelerated linear regression over `DoubleVector` registers to predict sensor values 5 steps ahead.                    |
+| **Lazy Constants** ([JEP 526](https://openjdk.org/jeps/526))          | `StaticFileHandler.java`                                | Provides thread-safe, on-demand initialization of unmodifiable HTML/CSS static assets via `LazyConstant<T>`.                                      |
+| **HTTP/3 & SSE Transport** ([JEP 517](https://openjdk.org/jeps/517))  | `SseHandler.java`                                       | Low-latency non-blocking Server-Sent Events pushing live telemetry updates directly to web browsers.                                              |
+| **Primitive Type Patterns** ([JEP 530](https://openjdk.org/jeps/530)) | `AnomalyDetector.java`                                  | Pattern matching with explicit primitive type deconstruction (`double val`) in `switch` expressions.                                              |
 | **Scoped Values (Tracing)** ([JEP 487](https://openjdk.org/jeps/487)) | `TraceContext.java`, `TracingHttpHandlerDecorator.java` | Binds immutable request-scoped trace context (`X-Request-ID`) across Virtual Threads & Structured Concurrency without `ThreadLocal` memory leaks. |
-| **Sealed Types & Record Patterns**                                    | `Result.java`, `HazardEngine.java`        | Strongly-typed functional monad pattern (`Result.Success` / `Result.Failure`) for error handling without exceptions.                  |
+| **Sealed Types & Record Patterns**                                    | `Result.java`, `HazardEngine.java`                      | Strongly-typed functional monad pattern (`Result.Success` / `Result.Failure`) for error handling without exceptions.                              |
 
 ---
 
@@ -108,8 +112,9 @@ showcases 8 flagship JDK JEPs:
 ===============================================================================
 TEST SUITE METRICS
 -------------------------------------------------------------------------------
-Unit Tests Passed:         106 / 106 (100% Pass Rate)
+Unit Tests Passed:         121 / 121 (100% Pass Rate)
 Integration Tests Passed:  7 / 7 (100% Pass Rate)
+Total Test Suite:          128 / 128 (100% Pass Rate)
 Accessibility Compliance:  WCAG 2.1 Level AA (100/100 Tested)
 JaCoCo Line Coverage:      100% Compliance
 JaCoCo Branch Coverage:    100% Compliance
@@ -133,6 +138,62 @@ External Dependencies:     0 (Zero compilation / runtime third-party JARs)
 
 ---
 
+### 💻 Key Architectural Code Highlights
+
+#### 1. Vector API (SIMD Hardware Acceleration) — [
+`VectorPredictor.java`](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/analysis/VectorPredictor.java)
+
+```java
+// Hardware-accelerated dot product over DoubleVector SIMD lanes
+public static double dotProduct(double[] a, double[] b) {
+    var species = SPECIES.get();
+    var limit = species.loopBound(a.length);
+    var sumVector = DoubleVector.zero(species);
+    var i = 0;
+    for (; i < limit; i += species.length()) {
+        var va = DoubleVector.fromArray(species, a, i);
+        var vb = DoubleVector.fromArray(species, b, i);
+        sumVector = va.mul(vb).add(sumVector);
+    }
+    var sum = sumVector.reduceLanes(VectorOperators.ADD);
+    for (; i < a.length; i++) {
+        sum += a[i] * b[i];
+    }
+    return sum;
+}
+```
+
+#### 2. Custom Stream Gatherers (Sliding Window Moving Average) — [
+`TelemetryGatherers.java`](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/analysis/TelemetryGatherers.java)
+
+```java
+// Stateful sliding window gatherer without intermediate collections
+public static Gatherer<Double, ?, Double> movingAverage(int windowSize) {
+    return Gatherer.ofSequential(
+            () -> new MovingAverageState(windowSize),
+            (state, element, downstream) -> state.addAndPush(element, downstream));
+}
+```
+
+#### 3. Request Tracing via Scoped Values — [
+`TraceContext.java`](file:///Users/cchacin/Git/modern-java/src/main/java/org/acme/util/TraceContext.java)
+
+```java
+// Binds immutable X-Request-ID trace context across Virtual Threads & Structured Task Scopes
+public static void runWithTrace(String traceId, Runnable action) {
+    var id = (traceId == null || traceId.isBlank())
+            ? "req-" + UUID.randomUUID().toString().substring(0, 8)
+            : traceId;
+    ScopedValue.where(TRACE_ID, id).run(action);
+}
+```
+
+> 🎬 **Hackathon Presentation**: For the full 3-minute video script, voiceover
+> transcript, and judge presentation guide, see [
+`HACKATHON_SUBMISSION_PACK.md`](file:///Users/cchacin/Git/modern-java/HACKATHON_SUBMISSION_PACK.md).
+
+---
+
 ## 🏗️ System Architecture
 
 ```mermaid
@@ -144,19 +205,18 @@ graph TD
         S4[AQI Monitor] -->|HTTP POST Telemetry| HubServer
     end
 
-subgraph "Smart Hub Core (JDK 26 Modular Monolith)"
-HubServer[Embedded HttpServer] --> Ingestion[Telemetry Ingestion]
-Ingestion --> Repo[Pure Java Telemetry Repository]
+    subgraph "Smart Hub Core (JDK 26 Modular Monolith)"
+        HubServer[Embedded HttpServer] --> Ingestion[Telemetry Ingestion]
+        Ingestion --> Repo[Pure Java Telemetry Repository]
+        Repo --> Gatherer["Custom Stream Gatherer (JEP 461)"]
+        Gatherer --> SIMD["SIMD Vector Predictor (JEP 469)"]
+        SIMD --> Anomaly["Pattern Matching Anomaly Detector (JEP 530)"]
+        Anomaly --> Hazard[Compound Hazard Engine]
+    end
 
-Repo --> Gatherer["Custom Stream Gatherer (JEP 461)"]
-Gatherer --> SIMD["SIMD Vector Predictor (JEP 469)"]
-SIMD --> Anomaly["Pattern Matching Anomaly Detector (JEP 530)"]
-Anomaly --> Hazard[Compound Hazard Engine]
-end
-
-subgraph "Hypermedia UI (HTMX + SSE)"
-Hazard -->|SSE OOB Swap|Dashboard[Glassmorphic Web Dashboard]
-end
+    subgraph "Hypermedia UI (HTMX + SSE)"
+        Hazard -->|SSE OOB Swap| Dashboard[Glassmorphic Web Dashboard]
+    end
 ```
 
 ---
@@ -222,4 +282,5 @@ The resulting lightweight bundle will be generated in
 
 ## 📜 License
 
-Released into the public domain under [The Unlicense](UNLICENSE). Built for the Modern Java in the Wild Hackathon 2026.
+Released into the public domain under [The Unlicense](UNLICENSE). Built for the
+Modern Java in the Wild Hackathon 2026.
